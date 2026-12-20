@@ -1,0 +1,19 @@
+# Системні файли
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Редактори
+.vscode/
+.idea/
+*.swp
+
+# Зібрані архіви та ключі розширення
+*.zip
+*.crx
+*.pem
+
+# На майбутнє (якщо додасться збірка/тести)
+node_modules/
+dist/
+*.log
