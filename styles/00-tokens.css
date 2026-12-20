@@ -1,0 +1,15 @@
+:root {
+    --mono-fallback-color: #ec4899;
+
+    /* Єдина карта z-index для всіх модулів */
+    --z-cell-player: 40;
+    --z-cell-active: 50;
+    --z-arrows: 9999;
+    --z-auction-overlay: 99970;
+    --z-auction-box: 99971;
+    --z-dialogs: 99980;
+    --z-popup: 99990;
+    --z-board-lift: 99995;
+    --z-trade: 999999;
+    --z-screen-wave: 9999999;
+}   

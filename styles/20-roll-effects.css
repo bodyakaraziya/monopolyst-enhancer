@@ -1,0 +1,81 @@
+/* =========================================================
+   1. АНІМАЦІЯ КНОПКИ «КИНУТИ» (Кібер-неон)
+   ========================================================= */
+@keyframes superRollGlow {
+    0% {
+        background-position: -200% center;
+        box-shadow: 0 0 10px rgba(236, 72, 153, 0.85), 0 0 0 0 rgba(236, 72, 153, 0.7);
+        transform: scale(1);
+    }
+
+    50% {
+        box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), 0 0 0 11px rgba(236, 72, 153, 0);
+        transform: scale(1.2);
+    }
+
+    100% {
+        background-position: 200% center;
+        box-shadow: 0 0 10px rgba(236, 72, 153, 0.85), 0 0 0 0 rgba(236, 72, 153, 0);
+        transform: scale(1);
+    }
+}
+
+#rollBtn:not(:disabled) {
+    background: linear-gradient(110deg,
+            #7e22ce 20%,
+            #ec4899 42%,
+            #67e8f9 50%,
+            #ec4899 58%,
+            #7e22ce 80%) !important;
+    background-size: 200% auto !important;
+    color: #ffffff !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.5px !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9) !important;
+    border: 2px solid #f472b6 !important;
+    animation: superRollGlow 2.2s ease-in-out infinite !important;
+    cursor: pointer !important;
+    transition: transform 0.15s ease, filter 0.15s ease !important;
+}
+
+#rollBtn:not(:disabled):hover {
+    filter: brightness(1.15) !important;
+    transform: scale(1.07) !important;
+}
+
+#rollBtn:not(:disabled):active {
+    transform: scale(0.95) !important;
+}
+
+/* =========================================================
+   2. НЕОНОВА ХВИЛЯ ПО ВСЬОМУ ЕКРАНУ ПРИ АКТИВАЦІЇ ХОДУ
+   ========================================================= */
+@keyframes screenCyberWave {
+    0% {
+        opacity: 0;
+        box-shadow: inset 0 0 0 0 rgba(236, 72, 153, 0);
+        background: radial-gradient(circle at center, rgba(103, 232, 249, 0.35) 0%, rgba(236, 72, 153, 0.15) 30%, transparent 60%);
+        transform: scale(0.4);
+    }
+
+    30% {
+        opacity: 1;
+        box-shadow: inset 0 0 90px 25px rgba(119, 150, 231, 0.65), inset 0 0 40px 10px rgba(103, 232, 249, 0.8);
+    }
+
+    100% {
+        opacity: 0;
+        box-shadow: inset 0 0 150px 0 rgba(126, 34, 206, 0);
+        background: radial-gradient(circle at center, transparent 40%, rgba(72, 157, 236, 0.4) 85%, rgba(103, 232, 249, 0.6) 100%);
+        transform: scale(1.35);
+    }
+}
+
+body:has(#rollBtn:not(:disabled))::after {
+    content: "" !important;
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: var(--z-screen-wave) !important;
+    pointer-events: none !important;
+    animation: screenCyberWave 2.0s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}

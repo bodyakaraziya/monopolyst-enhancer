@@ -1,0 +1,45 @@
+/* 0. Піднімаємо контейнер дошки вище за фон аукціону, коли відкритий трейд або картка */
+div:has(> #popup:not([style*="display: none"])),
+div:has(> .trade-box:not([style*="display: none"])) {
+    z-index: var(--z-board-lift) !important;
+}
+
+/* 1. НАЙНИЖЧИЙ ПРІОРИТЕТ: Аукціон та його фон */
+#auctionOverlay,
+.auction-overlay,
+.ui-pop-overlay--auction {
+    z-index: var(--z-auction-overlay) !important;
+    pointer-events: none !important;
+}
+
+#auctionOverlay .auction-box,
+.auction-box,
+.ui-pop--auction {
+    z-index: var(--z-auction-box) !important;
+    pointer-events: auto !important;
+}
+
+/* 2. НИЗЬКИЙ ПРІОРИТЕТ: інші діалоги (оренда, купівля, шанс) */
+div:has(> #popup)>div:not(#popup):not(.trade-box):not(#auctionOverlay):not(.auction-box),
+.ui-pop:not(.ui-pop--auction):not(.ui-pop--trade),
+.buy-dialog-panel,
+[role="dialog"]:not(.auction-box):not(.trade-box) {
+    z-index: var(--z-dialogs) !important;
+}
+
+/* 3. СЕРЕДНІЙ ПРІОРИТЕТ: картка компанії/клітинки */
+div#popup.popup.ui-pop,
+#popup,
+.ui-pop--cell,
+.popup--company {
+    z-index: var(--z-popup) !important;
+    pointer-events: auto !important;
+}
+
+/* 4. НАЙВИЩИЙ ПРІОРИТЕТ: торговий договір */
+div.trade-box.ui-pop,
+.trade-box,
+.ui-pop--trade {
+    z-index: var(--z-trade) !important;
+    pointer-events: auto !important;
+}
