@@ -1,6 +1,12 @@
 :root {
     --mono-fallback-color: #ec4899;
 
+    /* Палітра градієнта активної стрілки (легко змінити під себе) */
+    --mono-active-grad-1: #fef9c3;
+    --mono-active-grad-2: #fde047;
+    --mono-active-grad-3: #f59e0b;
+    --mono-active-grad-4: #ec4899;
+
     /* Єдина карта z-index для всіх модулів */
     --z-cell-player: 40;
     --z-cell-active: 50;
@@ -12,4 +18,4 @@
     --z-board-lift: 99995;
     --z-trade: 999999;
     --z-screen-wave: 9999999;
-}   
+}
