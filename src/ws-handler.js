@@ -2,6 +2,7 @@
     'use strict';
 
     const M = window.MonoMod;
+    let loggedPlayerKeys = false;
 
     function logDebug(label, payload) {
         if (M.state.debug) {
@@ -11,11 +12,20 @@
 
     function applyPlayerList(list, fromNamedPlayerList) {
         const state = M.state;
+        const validPlayers = list.filter(item => M.looksLikePlayerItem(item, !fromNamedPlayerList));
+        if (validPlayers.length === 0) return false;
+
+        M.recordPlayerMetaFromWS(validPlayers, fromNamedPlayerList);
+
+        if (M.state.debug && !loggedPlayerKeys) {
+            loggedPlayerKeys = true;
+            logDebug('sample player object keys', Object.keys(validPlayers[0]));
+            logDebug('sample players', validPlayers.slice(0, 4));
+        }
+
         let updated = false;
 
-        list.forEach(item => {
-            if (!M.looksLikePlayerItem(item, !fromNamedPlayerList)) return;
-
+        validPlayers.forEach(item => {
             if (item.bankrupt) {
                 delete state.playerPositions[item.nick];
                 updated = true;
@@ -69,7 +79,7 @@
             const isNonMove = M.isNonMoveEvent(eventTypes);
             const isMove = M.isMoveEvent(eventTypes);
 
-            // 1. Видалення гравців при банкрутстві або виході (до фільтрування non-move)
+            // 1. Видалення гравців при банкрутстві або виході (lockedTeamNumbers залишається для напарника)
             if ((eventTypes.includes('bankrupt') || eventTypes.includes('player_left')) && data.nick) {
                 delete state.playerPositions[data.nick];
                 delete state.playerColors[data.nick];
@@ -105,7 +115,7 @@
                 logDebug('ignored non-move', { types: eventTypes, nick: data.nick, cellId: data.cellId });
             }
 
-            // 4. Синхронізація повного списку гравців (безпечна навіть якщо пакет прийшов разом з аукціоном)
+            // 4. Синхронізація повного списку гравців
             const namedPlayers = M.findPlayerArray(data);
             if (namedPlayers) {
                 if (applyPlayerList(namedPlayers, true)) {

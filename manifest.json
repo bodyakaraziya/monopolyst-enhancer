@@ -1,13 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Стрілки гравців, командні бейджі, пріоритет вікон та ефекти для monopolyst.online",
   "content_scripts": [
     {
       "matches": [
-        "*://monopolyst.online/play*",
-        "*://www.monopolyst.online/play*"
+        "*://monopolyst.online/*",
+        "*://www.monopolyst.online/*"
       ],
       "js": ["src/ws-interceptor.js"],
       "run_at": "document_start",
@@ -15,8 +15,8 @@
     },
     {
       "matches": [
-        "*://monopolyst.online/play*",
-        "*://www.monopolyst.online/play*"
+        "*://monopolyst.online/*",
+        "*://www.monopolyst.online/*"
       ],
       "css": [
         "styles/00-tokens.css",
@@ -28,6 +28,7 @@
         "src/state.js",
         "src/color-utils.js",
         "src/board-geometry.js",
+        "src/team-numbering.js",
         "src/dom-sync.js",
         "src/arrow-icon.js",
         "src/renderer.js",
