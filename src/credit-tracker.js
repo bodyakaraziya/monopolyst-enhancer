@@ -3,6 +3,12 @@
 
     const M = window.MonoMod;
 
+    // ===== НАЛАШТУВАННЯ ОПТИМІСТИЧНОГО ВІДОБРАЖЕННЯ =====
+    const OPTIMISTIC_CONFIG = {
+        defaultTurns: 15,    // null = "Взято…"; постав число (напр. 15), щоб одразу показати "~15 ходів"
+        rollbackMs: 3500       // Авто-відкат, якщо сервер/DOM не підтвердив кредит за цей час
+    };
+
     const GRACE_AFTER_TURN_END_MS = 900;
     const BADGE_GONE_CLEAR_MS = 1800;
 
@@ -27,6 +33,7 @@
     const cState = {
         myNick: null,
         hasCredit: false,
+        isOptimistic: false,
         effectiveTurns: null,
         amountText: '',
         lastRawDomTurns: null,
@@ -40,8 +47,11 @@
         lastDecrementedEpoch: -1,
         turnEndTimer: null,
         badgeMissingTimer: null,
+        optimisticTimer: null,
         loggedCreditKeys: false
     };
+
+    let clickListenerBound = false;
 
     function logDebug(label, payload) {
         if (M.state.debug) {
@@ -87,6 +97,13 @@
         }
     }
 
+    function cancelOptimisticTimer() {
+        if (cState.optimisticTimer) {
+            clearTimeout(cState.optimisticTimer);
+            cState.optimisticTimer = null;
+        }
+    }
+
     function emitSnapshot() {
         M.renderCreditWidget?.(M.getCreditSnapshot());
     }
@@ -94,7 +111,9 @@
     function clearCredit() {
         cancelPendingDecrement();
         cancelBadgeMissingTimer();
+        cancelOptimisticTimer();
         cState.hasCredit = false;
+        cState.isOptimistic = false;
         cState.effectiveTurns = null;
         cState.amountText = '';
         cState.lastRawDomTurns = null;
@@ -103,21 +122,70 @@
         emitSnapshot();
     }
 
+    function triggerOptimisticCredit() {
+        // Не перетираємо вже підтверджений активний кредит або активне очікування
+        if (cState.isOptimistic) return;
+        if (cState.hasCredit && cState.effectiveTurns !== null && cState.effectiveTurns > 0) return;
+
+        cancelPendingDecrement();
+        cancelBadgeMissingTimer();
+        cancelOptimisticTimer();
+
+        cState.hasCredit = true;
+        cState.isOptimistic = true;
+        cState.effectiveTurns = OPTIMISTIC_CONFIG.defaultTurns;
+        cState.amountText = '';
+        cState.lastRawDomTurns = null;
+        cState.lastRawWsTurns = null;
+        cState.isEstimated = true;
+
+        logDebug('credit button clicked -> optimistic state', {
+            defaultTurns: OPTIMISTIC_CONFIG.defaultTurns,
+            rollbackMs: OPTIMISTIC_CONFIG.rollbackMs
+        });
+        emitSnapshot();
+
+        cState.optimisticTimer = setTimeout(() => {
+            cState.optimisticTimer = null;
+            if (!cState.isOptimistic) return;
+            logDebug('no confirmation from server/DOM -> rollback optimistic credit');
+            clearCredit();
+        }, OPTIMISTIC_CONFIG.rollbackMs);
+    }
+
+    function onCreditButtonClick(e) {
+        const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+        const btn = target?.closest?.('button.player-menu-btn--credit, button[onclick*="sendCreditTake"]');
+        if (!btn) return;
+        if (btn.disabled || btn.classList.contains('is-locked') || btn.getAttribute('aria-disabled') === 'true') {
+            return;
+        }
+        triggerOptimisticCredit();
+    }
+
+    function bindCreditButtonListener() {
+        if (clickListenerBound) return;
+        clickListenerBound = true;
+        document.addEventListener('click', onCreditButtonClick, true);
+    }
+
     function applyAuthoritativeTurns(turns, source, amountText) {
         cancelBadgeMissingTimer();
+        const wasOptimistic = cState.isOptimistic;
+
         if (amountText) {
             cState.amountText = amountText;
         }
 
         if (source === 'dom') {
             // Ігноруємо повторне читання того самого "замороженого" числа (включно після досягнення 0)
-            if (cState.hasCredit && cState.lastRawDomTurns === turns) {
+            if (!wasOptimistic && cState.hasCredit && cState.lastRawDomTurns === turns) {
                 emitSnapshot();
                 return;
             }
             cState.lastRawDomTurns = turns;
         } else if (source === 'ws') {
-            if (cState.hasCredit && cState.lastRawWsTurns === turns) {
+            if (!wasOptimistic && cState.hasCredit && cState.lastRawWsTurns === turns) {
                 emitSnapshot();
                 return;
             }
@@ -125,14 +193,16 @@
         }
 
         cancelPendingDecrement();
+        cancelOptimisticTimer();
         cState.hasCredit = true;
+        cState.isOptimistic = false;
         cState.effectiveTurns = turns;
         cState.lastSyncAt = Date.now();
         cState.isEstimated = false;
         logDebug(
             turns <= 0
                 ? 'reached 0 -> hiding credit widget'
-                : 'synced from ' + source,
+                : (wasOptimistic ? 'optimistic confirmed from ' + source : 'synced from ' + source),
             { turns, amount: cState.amountText }
         );
         emitSnapshot();
@@ -245,7 +315,23 @@
     }
 
     M.getCreditSnapshot = function () {
-        if (!cState.hasCredit || cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
+        if (!cState.hasCredit) {
+            return { visible: false };
+        }
+
+        if (cState.isOptimistic && cState.effectiveTurns === null) {
+            return {
+                visible: true,
+                turns: null,
+                label: 'Кредит',
+                valText: 'Взято…',
+                tooltip: 'Кнопку «Кредит» натиснуто — очікуємо підтвердження та точних даних від сервера',
+                isEstimated: true,
+                level: 'normal'
+            };
+        }
+
+        if (cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
             return { visible: false };
         }
 
@@ -255,7 +341,9 @@
 
         let tooltip = 'До повернення кредиту: ' + formatTurnsUa(turns);
         if (cState.amountText) tooltip += ' (' + cState.amountText + ')';
-        if (cState.isEstimated && cState.lastRawDomTurns !== null) {
+        if (cState.isOptimistic) {
+            tooltip += ' · Очікуємо підтвердження сервера';
+        } else if (cState.isEstimated && cState.lastRawDomTurns !== null) {
             tooltip += ' · На сайті зависло ' + cState.lastRawDomTurns + ' (скориговано за твоїми ходами)';
         }
 
@@ -294,7 +382,9 @@
 
         if (wasMyTurn) {
             cState.myTurnActive = false;
-            if (!cState.hasCredit || cState.effectiveTurns === null || cState.effectiveTurns <= 0) return;
+            if (!cState.hasCredit || cState.isOptimistic || cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
+                return;
+            }
 
             const endedEpoch = cState.turnEpoch;
             const turnEndedAt = Date.now();
@@ -306,7 +396,9 @@
                 // Захист від мерехтіння: якщо хід повернувся назад чи вже синхронізувалось сервером — пропускаємо
                 if (cState.currentTurnNick === cState.myNick) return;
                 if (cState.lastDecrementedEpoch === endedEpoch) return;
-                if (!cState.hasCredit || cState.effectiveTurns === null || cState.effectiveTurns <= 0) return;
+                if (!cState.hasCredit || cState.isOptimistic || cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
+                    return;
+                }
                 if (cState.lastSyncAt >= turnEndedAt) return;
 
                 cState.lastDecrementedEpoch = endedEpoch;
@@ -354,8 +446,9 @@
             return;
         }
 
-        // Якщо бейдж зник (кредит погашено), чекаємо трохи, щоб не блимав на перерендерах
-        if (cState.hasCredit && !cState.badgeMissingTimer) {
+        // Якщо бейдж зник (кредит погашено), чекаємо трохи, щоб не блимав на перерендерах.
+        // Під час оптимістичного очікування цим керує optimisticTimer.
+        if (cState.hasCredit && !cState.isOptimistic && !cState.badgeMissingTimer) {
             cState.badgeMissingTimer = setTimeout(() => {
                 cState.badgeMissingTimer = null;
                 const p = document.getElementById('playersPanel');
@@ -407,6 +500,17 @@
 
         logDebug('credit ws event', { eventTypes, data });
 
+        if (
+            cState.isOptimistic &&
+            isCreditEvent &&
+            Array.isArray(eventTypes) &&
+            eventTypes.some(t => /(error|fail|deny|reject)/.test(t))
+        ) {
+            logDebug('credit ws error -> rollback optimistic credit', { eventTypes });
+            clearCredit();
+            return;
+        }
+
         const extracted = extractCreditFromObject(data);
         if (extracted) {
             if (extracted.explicitNone) {
@@ -425,8 +529,10 @@
     M.resetCreditTracker = function () {
         cancelPendingDecrement();
         cancelBadgeMissingTimer();
+        cancelOptimisticTimer();
         cState.myNick = null;
         cState.hasCredit = false;
+        cState.isOptimistic = false;
         cState.effectiveTurns = null;
         cState.amountText = '';
         cState.lastRawDomTurns = null;
@@ -442,6 +548,7 @@
     };
 
     M.initCreditTracker = function () {
+        bindCreditButtonListener();
         M.syncCreditFromDOM();
     };
 })();
