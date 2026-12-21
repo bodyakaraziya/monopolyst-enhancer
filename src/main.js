@@ -9,6 +9,7 @@
         M.resetCreditTracker?.();
         M.resetCreditOfferTracker?.();
         M.resetTurnTimer?.();
+        M.resetMyArrow?.();
     });
 
     window.addEventListener('__mono_ws_msg', (e) => {
@@ -21,6 +22,7 @@
         M.initCreditTracker?.();
         M.initCreditOfferTracker?.();
         M.initTurnTimer?.();
+        M.initMyArrow?.();
         M.scheduleRender();
     }
 
@@ -37,6 +39,7 @@
             M.resetCreditTracker?.();
             M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
+            M.resetMyArrow?.();
             M.scheduleRender();
         }
     });
@@ -51,6 +54,7 @@
             M.resetCreditTracker?.();
             M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
+            M.resetMyArrow?.();
         }
     }, 500);
 })();

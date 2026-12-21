@@ -1,0 +1,57 @@
+@keyframes monoMeIdleGlow {
+
+    0%,
+    100% {
+        filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.85)) drop-shadow(0 0 9px color-mix(in srgb, var(--p-color, #f97316) 75%, transparent));
+    }
+
+    50% {
+        filter: drop-shadow(0 0 6px rgba(254, 249, 195, 0.95)) drop-shadow(0 0 13px rgba(56, 189, 248, 0.95));
+    }
+}
+
+@keyframes monoMeActivePulse {
+
+    0%,
+    100% {
+        scale: 1.08;
+        filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 11px rgba(250, 204, 21, 0.95)) drop-shadow(0 0 16px rgba(34, 211, 238, 0.85));
+    }
+
+    50% {
+        scale: 1.16;
+        filter: drop-shadow(0 0 8px rgba(255, 255, 255, 1)) drop-shadow(0 0 16px color-mix(in srgb, var(--p-color, #f97316) 100%, transparent)) drop-shadow(0 0 22px rgba(34, 211, 238, 1));
+    }
+}
+
+@keyframes monoMeChevronBlink {
+
+    0%,
+    100% {
+        opacity: 0.35;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+.my-neon-arrow.is-me .my-arrow-glyph,
+.my-neon-arrow.is-me .my-arrow-svg {
+    overflow: visible !important;
+}
+
+/* Спокійний стан: твоя стрілка вже помітно відрізняється від решти */
+.my-neon-arrow.is-me .my-arrow-svg {
+    scale: 1.1;
+    animation: monoMeIdleGlow 2.4s ease-in-out infinite !important;
+}
+
+/* Твій хід: подвійний сяючий контур і м'який пульс без перезапису transform */
+.my-neon-arrow.is-me.is-active .my-arrow-svg {
+    animation: monoMeActivePulse 1.05s ease-in-out infinite !important;
+}
+
+.my-neon-arrow.is-me .my-me-chevron-2 {
+    animation: monoMeChevronBlink 0.9s ease-in-out infinite !important;
+}
