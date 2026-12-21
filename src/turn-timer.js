@@ -6,15 +6,21 @@
     const EDGE_MARGIN = 8;
 
     let hudEl = null;
+    let topRowEl = null;
     let nickEl = null;
     let meBadgeEl = null;
     let secEl = null;
+    let barEl = null;
     let barFillEl = null;
+    let creditRowEl = null;
+    let creditLeftEl = null;
+    let creditValEl = null;
 
     let tickInterval = null;
     let panelObserver = null;
     let observedPanel = null;
     let dragSession = null;
+    let lastCreditKey = '';
 
     const timerState = {
         activeNick: null,
@@ -53,7 +59,7 @@
     function clampToViewport(x, y) {
         if (!hudEl) return { x, y };
         const rect = hudEl.getBoundingClientRect();
-        const w = rect.width || hudEl.offsetWidth || 190;
+        const w = rect.width || hudEl.offsetWidth || 215;
         const h = rect.height || hudEl.offsetHeight || 60;
         const maxX = Math.max(EDGE_MARGIN, window.innerWidth - w - EDGE_MARGIN);
         const maxY = Math.max(EDGE_MARGIN, window.innerHeight - h - EDGE_MARGIN);
@@ -159,12 +165,21 @@
             <div class="mono-tt-bar">
                 <div class="mono-tt-bar-fill"></div>
             </div>
+            <div class="mono-tt-credit" hidden>
+                <span class="mono-tt-credit-left"></span>
+                <span class="mono-tt-credit-val"></span>
+            </div>
         `;
 
+        topRowEl = hudEl.querySelector('.mono-tt-top');
         nickEl = hudEl.querySelector('.mono-tt-nick');
         meBadgeEl = hudEl.querySelector('.mono-tt-me');
         secEl = hudEl.querySelector('.mono-tt-sec');
+        barEl = hudEl.querySelector('.mono-tt-bar');
         barFillEl = hudEl.querySelector('.mono-tt-bar-fill');
+        creditRowEl = hudEl.querySelector('.mono-tt-credit');
+        creditLeftEl = hudEl.querySelector('.mono-tt-credit-left');
+        creditValEl = hudEl.querySelector('.mono-tt-credit-val');
 
         document.body.appendChild(hudEl);
         bindDragEvents();
@@ -213,11 +228,58 @@
         return { nick, isMe, color, seconds };
     }
 
-    function renderHud() {
+    function applyCreditSection(snapshot) {
+        if (!creditRowEl) return false;
+        const credit = snapshot || M.getCreditSnapshot?.() || { visible: false };
+
+        if (!credit.visible) {
+            if (lastCreditKey !== 'hidden') {
+                lastCreditKey = 'hidden';
+                creditRowEl.hidden = true;
+                creditRowEl.classList.remove('is-credit-warn', 'is-credit-danger');
+                hudEl?.style.removeProperty('--credit-accent');
+            }
+            return false;
+        }
+
+        const key = credit.label + '|' + credit.valText + '|' + credit.level + '|' + credit.tooltip;
+        if (key !== lastCreditKey) {
+            lastCreditKey = key;
+            creditRowEl.hidden = false;
+            creditRowEl.title = credit.tooltip;
+            creditRowEl.classList.toggle('is-credit-warn', credit.level === 'warn');
+            creditRowEl.classList.toggle('is-credit-danger', credit.level === 'danger');
+
+            creditLeftEl.textContent = '🏦 ' + credit.label;
+            creditValEl.textContent = credit.valText;
+
+            const accent = credit.level === 'danger' ? '#ef4444' :
+                           credit.level === 'warn' ? '#f59e0b' : '#38bdf8';
+            hudEl?.style.setProperty('--credit-accent', accent);
+        }
+        return true;
+    }
+
+    function renderHud(creditSnapshot) {
         if (!ensureHud()) return;
 
-        if (!timerState.visible || timerState.deadlineMs === null) {
+        const hasTimer = timerState.visible && timerState.deadlineMs !== null;
+        const hasCredit = applyCreditSection(creditSnapshot);
+
+        if (!hasTimer && !hasCredit) {
             hudEl.classList.add('is-hidden');
+            hudEl.classList.remove('is-credit-only', 'is-warn', 'is-danger');
+            return;
+        }
+
+        hudEl.classList.remove('is-hidden');
+        hudEl.classList.toggle('is-credit-only', !hasTimer && hasCredit);
+
+        topRowEl.hidden = !hasTimer;
+        barEl.hidden = !hasTimer;
+
+        if (!hasTimer) {
+            hudEl.classList.remove('is-warn', 'is-danger');
             return;
         }
 
@@ -228,7 +290,6 @@
             : 0;
 
         hudEl.style.setProperty('--timer-color', timerState.color);
-        hudEl.classList.remove('is-hidden');
         hudEl.classList.toggle('is-warn', remainingSec <= 15 && remainingSec > 7);
         hudEl.classList.toggle('is-danger', remainingSec <= 7);
 
@@ -249,9 +310,11 @@
                 subtree: true,
                 characterData: true,
                 attributes: true,
-                attributeFilter: ['hidden', 'class', 'style']
+                attributeFilter: ['hidden', 'class', 'style', 'title']
             });
         }
+
+        M.syncCreditFromDOM?.();
 
         const info = readActiveTimerFromDOM();
         if (!info) {
@@ -284,13 +347,18 @@
         renderHud();
     }
 
+    M.renderCreditWidget = function (snapshot) {
+        renderHud(snapshot);
+    };
+
     M.resetTurnTimer = function () {
         timerState.activeNick = null;
         timerState.lastDomSeconds = null;
         timerState.deadlineMs = null;
         timerState.visible = false;
         timerState.maxSeconds = 30;
-        if (hudEl) hudEl.classList.add('is-hidden');
+        lastCreditKey = '';
+        renderHud({ visible: false });
     };
 
     M.initTurnTimer = function () {

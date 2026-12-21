@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "1.4.0",
-  "description": "Стрілки гравців, командні бейджі, пріоритет вікон, ефекти, таймер ходу та бейджі викупу для monopolyst.online",
+  "version": "1.5.0",
+  "description": "Стрілки гравців, командні бейджі, пріоритет вікон, ефекти, таймер ходу та точний лічильник кредиту для monopolyst.online",
   "content_scripts": [
     {
       "matches": [
@@ -34,6 +34,7 @@
         "src/arrow-icon.js",
         "src/renderer.js",
         "src/ws-filters.js",
+        "src/credit-tracker.js",
         "src/ws-handler.js",
         "src/turn-timer.js",
         "src/main.js"

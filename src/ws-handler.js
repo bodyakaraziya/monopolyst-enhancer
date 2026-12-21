@@ -16,6 +16,7 @@
         if (validPlayers.length === 0) return false;
 
         M.recordPlayerMetaFromWS(validPlayers, fromNamedPlayerList);
+        M.recordCreditPlayersFromWS?.(validPlayers);
 
         if (M.state.debug && !loggedPlayerKeys) {
             loggedPlayerKeys = true;
@@ -26,7 +27,7 @@
         let updated = false;
 
         validPlayers.forEach(item => {
-            if (item.bankrupt) {
+            if (item.bankrupt || item.isBankrupt) {
                 delete state.playerPositions[item.nick];
                 updated = true;
             } else {
@@ -53,6 +54,7 @@
 
         if (typeof obj.activeNick === 'string' && obj.activeNick) {
             state.currentActiveNick = obj.activeNick;
+            M.notifyActiveTurn?.(obj.activeNick);
             updated = true;
         }
 
@@ -79,7 +81,8 @@
             const isNonMove = M.isNonMoveEvent(eventTypes);
             const isMove = M.isMoveEvent(eventTypes);
 
-            // 1. Видалення гравців при банкрутстві або виході (lockedTeamNumbers залишається для напарника)
+            M.recordCreditFromWS?.(data, eventTypes);
+
             if ((eventTypes.includes('bankrupt') || eventTypes.includes('player_left')) && data.nick) {
                 delete state.playerPositions[data.nick];
                 delete state.playerColors[data.nick];
@@ -90,13 +93,12 @@
 
             let changed = false;
 
-            // 2. Активний хід — не перетираємо на подіях аукціону/торгів
             if (!isNonMove && typeof data.activeNick === 'string' && data.activeNick) {
                 state.currentActiveNick = data.activeNick;
+                M.notifyActiveTurn?.(data.activeNick);
                 changed = true;
             }
 
-            // 3. Оновлення позиції одного гравця
             if (eventTypes.includes('roll') && data.nick && M.isValidCellIndex(data.finalCell)) {
                 state.playerPositions[data.nick] = data.finalCell;
                 changed = true;
@@ -115,7 +117,6 @@
                 logDebug('ignored non-move', { types: eventTypes, nick: data.nick, cellId: data.cellId });
             }
 
-            // 4. Синхронізація повного списку гравців
             const namedPlayers = M.findPlayerArray(data);
             if (namedPlayers) {
                 if (applyPlayerList(namedPlayers, true)) {
@@ -132,7 +133,7 @@
                 M.scheduleRender();
             }
         } catch (e) {
-            logDebug('parse error', e);
+            console.error('[MonoMod WS]', e);
         }
     };
 })();
