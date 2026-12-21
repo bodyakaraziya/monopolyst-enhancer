@@ -19,7 +19,6 @@
         M.recordCreditPlayersFromWS?.(validPlayers);
         M.recordCreditOfferPlayersFromWS?.(validPlayers);
 
-
         if (M.state.debug && !loggedPlayerKeys) {
             loggedPlayerKeys = true;
             logDebug('sample player object keys', Object.keys(validPlayers[0]));
@@ -29,20 +28,43 @@
         let updated = false;
 
         validPlayers.forEach(item => {
-            if (item.bankrupt || item.isBankrupt) {
-                delete state.playerPositions[item.nick];
-                updated = true;
-            } else {
-                const pos = M.extractPlayerPosition(item, fromNamedPlayerList);
-                if (pos !== null) {
-                    state.playerPositions[item.nick] = pos;
+            const nick = typeof item?.nick === 'string' ? item.nick.trim() : '';
+            if (!nick) return;
+
+            const isElimNow = M.isPlayerItemEliminated
+                ? M.isPlayerItemEliminated(item)
+                : Boolean(item.bankrupt || item.isBankrupt);
+
+            if (isElimNow) {
+                if (M.markPlayerEliminated?.(nick, 'ws')) {
+                    updated = true;
+                } else if (nick in state.playerPositions) {
+                    delete state.playerPositions[nick];
+                    delete state.playerColors[nick];
                     updated = true;
                 }
+                return;
+            }
+
+            // Не даємо старим WS-пакетам повернути стрілку вже вибулому гравцю
+            if (M.isPlayerEliminated?.(nick)) {
+                if (nick in state.playerPositions || nick in state.playerColors) {
+                    delete state.playerPositions[nick];
+                    delete state.playerColors[nick];
+                    updated = true;
+                }
+                return;
+            }
+
+            const pos = M.extractPlayerPosition(item, fromNamedPlayerList);
+            if (pos !== null) {
+                state.playerPositions[nick] = pos;
+                updated = true;
             }
 
             const foundColor = M.extractPlayerColorFromObj(item);
-            if (foundColor && !state.playerColors[item.nick]) {
-                state.playerColors[item.nick] = foundColor;
+            if (foundColor && !state.playerColors[nick]) {
+                state.playerColors[nick] = foundColor;
             }
         });
 
@@ -55,11 +77,13 @@
         let updated = false;
 
         if (typeof obj.activeNick === 'string' && obj.activeNick) {
-            state.currentActiveNick = obj.activeNick;
-            M.notifyActiveTurn?.(obj.activeNick);
-            M.notifyOfferActiveTurn?.(obj.activeNick);
-
-            updated = true;
+            const activeNick = obj.activeNick.trim();
+            if (activeNick && !M.isPlayerEliminated?.(activeNick)) {
+                state.currentActiveNick = activeNick;
+                M.notifyActiveTurn?.(activeNick);
+                M.notifyOfferActiveTurn?.(activeNick);
+                updated = true;
+            }
         }
 
         if (Array.isArray(obj)) {
@@ -87,39 +111,56 @@
 
             M.recordCreditFromWS?.(data, eventTypes);
 
-            if ((eventTypes.includes('bankrupt') || eventTypes.includes('player_left')) && data.nick) {
-                delete state.playerPositions[data.nick];
-                delete state.playerColors[data.nick];
-                logDebug('player removed', data.nick);
-                M.scheduleRender();
-                return;
-            }
-
             let changed = false;
 
-            if (!isNonMove && typeof data.activeNick === 'string' && data.activeNick) {
-                state.currentActiveNick = data.activeNick;
-                M.notifyActiveTurn?.(data.activeNick);
-                M.notifyOfferActiveTurn?.(data.activeNick);
-                changed = true;
+            const isElimEvent = M.isEliminationEvent
+                ? M.isEliminationEvent(eventTypes)
+                : (eventTypes.includes('bankrupt') || eventTypes.includes('player_left'));
+
+            const elimNick = typeof data.nick === 'string' && data.nick.trim()
+                ? data.nick.trim()
+                : (typeof data.player?.nick === 'string' ? data.player.nick.trim() : '');
+
+            if (isElimEvent && elimNick) {
+                if (M.markPlayerEliminated?.(elimNick, 'ws')) {
+                    changed = true;
+                } else {
+                    delete state.playerPositions[elimNick];
+                    delete state.playerColors[elimNick];
+                    changed = true;
+                }
+                logDebug('player removed', { types: eventTypes, nick: elimNick });
             }
 
-            if (eventTypes.includes('roll') && data.nick && M.isValidCellIndex(data.finalCell)) {
-                state.playerPositions[data.nick] = data.finalCell;
+            if (!isNonMove && typeof data.activeNick === 'string' && data.activeNick) {
+                const activeNick = data.activeNick.trim();
+                if (activeNick && !M.isPlayerEliminated?.(activeNick)) {
+                    state.currentActiveNick = activeNick;
+                    M.notifyActiveTurn?.(activeNick);
+                    M.notifyOfferActiveTurn?.(activeNick);
+                    changed = true;
+                }
+            }
+
+            const eventNick = typeof data.nick === 'string' ? data.nick.trim() : '';
+            const nickIsEliminated = eventNick && M.isPlayerEliminated?.(eventNick);
+
+            if (!nickIsEliminated && eventTypes.includes('roll') && eventNick && M.isValidCellIndex(data.finalCell)) {
+                state.playerPositions[eventNick] = data.finalCell;
                 changed = true;
-                logDebug('roll ->', { nick: data.nick, cell: data.finalCell });
-            } else if (!isNonMove && data.nick) {
+                logDebug('roll ->', { nick: eventNick, cell: data.finalCell });
+            } else if (!nickIsEliminated && !isNonMove && eventNick) {
                 const moveDest = isMove
                     ? (data.finalCell ?? data.toCell ?? data.newCell ?? data.cellId ?? data.pos ?? data.position ?? data.cell)
                     : (!M.hasNonMovePayload(data) ? (data.finalCell ?? data.toCell ?? data.newCell) : null);
 
                 if (M.isValidCellIndex(moveDest)) {
-                    state.playerPositions[data.nick] = moveDest;
+                    state.playerPositions[eventNick] = moveDest;
                     changed = true;
-                    logDebug('move ->', { types: eventTypes, nick: data.nick, cell: moveDest });
+                    logDebug('move ->', { types: eventTypes, nick: eventNick, cell: moveDest });
                 }
             } else if (isNonMove && (data.cellId !== undefined || data.toCell !== undefined)) {
-                logDebug('ignored non-move', { types: eventTypes, nick: data.nick, cellId: data.cellId });
+                logDebug('ignored non-move', { types: eventTypes, nick: eventNick, cellId: data.cellId });
             }
 
             const namedPlayers = M.findPlayerArray(data);

@@ -314,6 +314,7 @@
             });
         }
 
+        M.syncEliminatedFromDOM?.();
         M.syncCreditFromDOM?.();
         M.syncCreditOfferFromDOM?.();
 

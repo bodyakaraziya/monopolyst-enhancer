@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Стрілки гравців, командні бейджі, пріоритет вікон, ефекти, таймер ходу та точні лічильники кредиту для monopolyst.online",
   "content_scripts": [
     {
@@ -34,6 +34,7 @@
         "src/arrow-icon.js",
         "src/renderer.js",
         "src/ws-filters.js",
+        "src/eliminated-tracker.js",
         "src/credit-tracker.js",
         "src/credit-offer-tracker.js",
         "src/ws-handler.js",

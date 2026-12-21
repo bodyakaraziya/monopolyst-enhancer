@@ -5,6 +5,7 @@
 
     window.addEventListener('__mono_ws_reset', () => {
         M.resetAllMarkers();
+        M.resetEliminatedTracker?.();
         M.resetCreditTracker?.();
         M.resetCreditOfferTracker?.();
         M.resetTurnTimer?.();
@@ -16,6 +17,7 @@
 
     function onDomReady() {
         M.initObserver();
+        M.initEliminatedTracker?.();
         M.initCreditTracker?.();
         M.initCreditOfferTracker?.();
         M.initTurnTimer?.();
@@ -31,6 +33,7 @@
     window.addEventListener('pageshow', (e) => {
         if (e.persisted) {
             M.resetAllMarkers();
+            M.resetEliminatedTracker?.();
             M.resetCreditTracker?.();
             M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
@@ -44,6 +47,7 @@
         if (location.href !== M.state.lastUrl) {
             M.state.lastUrl = location.href;
             M.resetAllMarkers();
+            M.resetEliminatedTracker?.();
             M.resetCreditTracker?.();
             M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
