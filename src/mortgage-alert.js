@@ -223,7 +223,7 @@
     }
 
     function playAlertSound(isCritical) {
-        if (!CONFIG.soundEnabled) return;
+        if (!CONFIG.soundEnabled || M.settings?.mortgageSound === false) return;
         try {
             if (!audioCtx) {
                 if (!canUseAudio()) return;
@@ -363,6 +363,11 @@
 
     M.syncMortgageAlerts = function () {
         if (testTimeout) return; // не перебиваємо ручний тест із консолі
+
+        if (M.settings?.mortgageAlerts === false) {
+            M.resetMortgageAlerts();
+            return;
+        }
 
         const myInfo = getMyIdentity();
         const allCells = document.querySelectorAll('.cell');

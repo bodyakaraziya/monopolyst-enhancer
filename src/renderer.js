@@ -4,6 +4,10 @@
     const M = window.MonoMod;
 
     M.renderBoardHighlights = function () {
+        if (M.settings && M.settings.arrows === false) {
+            M.clearBoardMarkers();
+            return;
+        }
         const state = M.state;
         const { teamNumbers, validNicks } = M.syncFromDOM();
 

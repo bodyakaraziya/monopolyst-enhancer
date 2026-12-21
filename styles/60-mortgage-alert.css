@@ -204,3 +204,14 @@
     animation: monoCellMortgagePing 0.4s ease-in-out 4 !important;
     z-index: 60 !important;
 }
+
+/* Вимкнення сповіщень про заставу через меню налаштувань */
+html.mono-opt-no-mortgage-alert #monoMortgageAlert {
+    display: none !important;
+}
+
+html.mono-opt-no-mortgage-alert .cell.mortgaged.mono-mortgage-warn,
+html.mono-opt-no-mortgage-alert .cell.mortgaged.mono-mortgage-critical {
+    animation: none !important;
+    box-shadow: none !important;
+}

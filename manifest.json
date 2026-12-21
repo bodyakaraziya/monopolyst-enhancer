@@ -1,8 +1,13 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "1.8.0",
+  "version": "1.9.0",
   "description": "Стрілки гравців, особливий вказівник, командні бейджі, пріоритет вікон, ефекти, таймер ходу, лічильники кредиту та сповіщення про заставу для monopolyst.online",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Monopolyst Enhancer — Налаштування",
+    "default_popup": "popup/popup.html"
+  },
   "content_scripts": [
     {
       "matches": [
@@ -29,6 +34,7 @@
       ],
       "js": [
         "src/state.js",
+        "src/settings.js",
         "src/color-utils.js",
         "src/board-geometry.js",
         "src/team-numbering.js",

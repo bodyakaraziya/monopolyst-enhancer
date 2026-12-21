@@ -147,14 +147,15 @@
 }
 
 .cell.player-here {
-    animation: cellPulsePlayer 1.8s infinite ease-in-out !important;
-    z-index: var(--z-cell-player) !important;
+    z-index: var(--z-cell-player);
+    animation: none !important;
 }
 
 .cell.player-active-turn {
-    animation: cellPulseActive 1s infinite ease-in-out !important;
-    z-index: var(--z-cell-active) !important;
+    z-index: var(--z-cell-active);
+    animation: none !important;
 }
+
 
 .my-neon-arrow-wrap {
     position: absolute !important;
