@@ -10,6 +10,7 @@
         M.resetCreditOfferTracker?.();
         M.resetTurnTimer?.();
         M.resetMyArrow?.();
+        M.resetMortgageAlerts?.();
     });
 
     window.addEventListener('__mono_ws_msg', (e) => {
@@ -23,6 +24,7 @@
         M.initCreditOfferTracker?.();
         M.initTurnTimer?.();
         M.initMyArrow?.();
+        M.initMortgageAlerts?.();
         M.scheduleRender();
     }
 
@@ -40,6 +42,7 @@
             M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
             M.resetMyArrow?.();
+            M.resetMortgageAlerts?.();
             M.scheduleRender();
         }
     });
@@ -55,6 +58,7 @@
             M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
             M.resetMyArrow?.();
+            M.resetMortgageAlerts?.();
         }
     }, 500);
 })();
