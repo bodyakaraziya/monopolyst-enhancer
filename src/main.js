@@ -3,6 +3,29 @@
 
     const M = window.MonoMod;
 
+    M.onSettingsChanged = function (settings, prev) {
+        if (prev && settings.arrows !== prev.arrows) {
+            M.scheduleRender?.();
+        }
+        if (
+            prev &&
+            (settings.mortgageWarnTurns !== prev.mortgageWarnTurns ||
+             settings.mortgageCriticalTurns !== prev.mortgageCriticalTurns)
+        ) {
+            M.setMortgageAlertTurns?.(settings.mortgageWarnTurns, settings.mortgageCriticalTurns);
+        } else if (prev && settings.mortgageAlerts !== prev.mortgageAlerts) {
+            M.syncMortgageAlerts?.();
+        }
+        if (prev && settings.timerPosResetAt && settings.timerPosResetAt !== prev.timerPosResetAt) {
+            const el = document.getElementById('monoTurnTimer');
+            if (el) {
+                el.classList.remove('is-custom-pos');
+                el.style.removeProperty('left');
+                el.style.removeProperty('top');
+            }
+        }
+    };
+
     window.addEventListener('__mono_ws_reset', () => {
         M.resetAllMarkers();
         M.resetEliminatedTracker?.();
@@ -18,6 +41,7 @@
     });
 
     function onDomReady() {
+        M.initSettings?.();
         M.initObserver();
         M.initEliminatedTracker?.();
         M.initCreditTracker?.();

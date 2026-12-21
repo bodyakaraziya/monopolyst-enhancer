@@ -20,7 +20,7 @@
     }
 }
 
-#rollBtn:not(:disabled) {
+html:not(.mono-opt-no-roll-btn) #rollBtn:not(:disabled) {
     background: linear-gradient(110deg,
             #7e22ce 20%,
             #ec4899 42%,
@@ -38,12 +38,12 @@
     transition: transform 0.15s ease, filter 0.15s ease !important;
 }
 
-#rollBtn:not(:disabled):hover {
+html:not(.mono-opt-no-roll-btn) #rollBtn:not(:disabled):hover {
     filter: brightness(1.15) !important;
     transform: scale(1.07) !important;
 }
 
-#rollBtn:not(:disabled):active {
+html:not(.mono-opt-no-roll-btn) #rollBtn:not(:disabled):active {
     transform: scale(0.95) !important;
 }
 
@@ -71,7 +71,7 @@
     }
 }
 
-body:has(#rollBtn:not(:disabled))::after {
+html:not(.mono-opt-no-roll-wave) body:has(#rollBtn:not(:disabled))::after {
     content: "" !important;
     position: fixed !important;
     inset: 0 !important;

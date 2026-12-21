@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="uk">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monopolyst Enhancer</title>
+    <link rel="stylesheet" href="popup.css" />
+</head>
+
+<body>
+    <header class="hdr">
+        <div class="hdr-title">Monopolyst Enhancer</div>
+        <span class="hdr-ver">v1.9</span>
+    </header>
+
+    <main class="sections">
+        <section class="card">
+            <div class="card-title">Ігрове поле</div>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Стрілки гравців</span>
+                    <span class="row-sub">Вказівники та номери команд</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="arrows" />
+            </label>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Мій особливий вказівник</span>
+                    <span class="row-sub">Підсвітка й шеврони твоєї стрілки</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="myArrow" />
+            </label>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Пріоритет вікон</span>
+                    <span class="row-sub">Трейд &gt; картка &gt; діалоги &gt; аукціон</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="popupsZindex" />
+            </label>
+        </section>
+
+        <section class="card">
+            <div class="card-title">Кнопка кидка</div>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Неонова кнопка «Кинути»</span>
+                    <span class="row-sub">Градієнт і пульсація кнопки</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="rollButton" />
+            </label>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Неонова хвиля по екрану</span>
+                    <span class="row-sub">Спалах на початку твого ходу</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="rollWave" />
+            </label>
+        </section>
+
+        <section class="card">
+            <div class="card-title">Таймери та кредит</div>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Плаваючий таймер ходу</span>
+                    <span class="row-sub">Кольоровий HUD зверху екрана</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="turnTimer" />
+            </label>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Трекер активного кредиту 🏦</span>
+                    <span class="row-sub">Залишок ходів і миттєвий старт</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="creditTracker" />
+            </label>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Фікс кулдауну кредиту ⏳</span>
+                    <span class="row-sub">Локальний відлік до першого кредиту</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="creditOfferTracker" />
+            </label>
+
+            <button type="button" class="btn-ghost" id="resetTimerPos">
+                Скинути позицію таймера
+            </button>
+        </section>
+
+        <section class="card">
+            <div class="card-title">Сповіщення про заставу</div>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Показувати сповіщення</span>
+                    <span class="row-sub">Плашка та підсвітка твоїх філій</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="mortgageAlerts" />
+            </label>
+
+            <label class="row">
+                <span class="row-text">
+                    <span class="row-name">Звуковий сигнал</span>
+                    <span class="row-sub">Короткий сигнал при порозі</span>
+                </span>
+                <input type="checkbox" class="toggle" data-key="mortgageSound" />
+            </label>
+
+            <div class="num-grid">
+                <label class="num-box">
+                    <span>Попереджати за</span>
+                    <input type="number" min="0" max="20" step="1" data-num="mortgageWarnTurns" />
+                </label>
+                <label class="num-box">
+                    <span>Критично за</span>
+                    <input type="number" min="0" max="20" step="1" data-num="mortgageCriticalTurns" />
+                </label>
+            </div>
+        </section>
+    </main>
+
+    <footer class="ftr">
+        <button type="button" class="btn-reset" id="resetAll">За замовчуванням</button>
+        <span class="status" id="status">Збережено</span>
+    </footer>
+
+    <script src="popup.js"></script>
+</body>
+
+</html>

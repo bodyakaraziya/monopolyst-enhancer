@@ -221,3 +221,20 @@
     color: #fecaca !important;
     animation: monoCreditUrgent 0.9s infinite ease-in-out !important;
 }
+
+/* Вимкнення таймера та/або секції кредиту через меню налаштувань */
+html.mono-opt-no-turn-timer #monoTurnTimer:not(:has(.mono-tt-credit:not([hidden]))),
+html.mono-opt-no-turn-timer.mono-opt-no-credit-tracker #monoTurnTimer {
+    display: none !important;
+}
+
+html.mono-opt-no-turn-timer #monoTurnTimer .mono-tt-top,
+html.mono-opt-no-turn-timer #monoTurnTimer .mono-tt-bar,
+html.mono-opt-no-credit-tracker #monoTurnTimer .mono-tt-credit {
+    display: none !important;
+}
+
+html.mono-opt-no-turn-timer #monoTurnTimer .mono-tt-credit {
+    padding-top: 0 !important;
+    border-top: none !important;
+}

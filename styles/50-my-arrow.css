@@ -55,3 +55,14 @@
 .my-neon-arrow.is-me .my-me-chevron-2 {
     animation: monoMeChevronBlink 0.9s ease-in-out infinite !important;
 }
+
+/* Вимкнення особливого стилю твоєї стрілки */
+html.mono-opt-no-my-arrow .my-neon-arrow.is-me .my-arrow-svg {
+    scale: 1 !important;
+    animation: none !important;
+    filter: drop-shadow(0 0 4px var(--p-color, var(--mono-fallback-color))) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)) !important;
+}
+
+html.mono-opt-no-my-arrow .my-neon-arrow.is-me .my-me-chevron-2 {
+    display: none !important;
+}
