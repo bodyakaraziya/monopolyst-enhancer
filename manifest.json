@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "1.2.0",
-  "description": "Стрілки гравців, командні бейджі, пріоритет вікон, ефекти та таймер ходу для monopolyst.online",
+  "version": "1.4.0",
+  "description": "Стрілки гравців, командні бейджі, пріоритет вікон, ефекти, таймер ходу та бейджі викупу для monopolyst.online",
   "content_scripts": [
     {
       "matches": [
