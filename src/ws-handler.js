@@ -17,6 +17,8 @@
 
         M.recordPlayerMetaFromWS(validPlayers, fromNamedPlayerList);
         M.recordCreditPlayersFromWS?.(validPlayers);
+        M.recordCreditOfferPlayersFromWS?.(validPlayers);
+
 
         if (M.state.debug && !loggedPlayerKeys) {
             loggedPlayerKeys = true;
@@ -55,6 +57,8 @@
         if (typeof obj.activeNick === 'string' && obj.activeNick) {
             state.currentActiveNick = obj.activeNick;
             M.notifyActiveTurn?.(obj.activeNick);
+            M.notifyOfferActiveTurn?.(obj.activeNick);
+
             updated = true;
         }
 
@@ -96,6 +100,7 @@
             if (!isNonMove && typeof data.activeNick === 'string' && data.activeNick) {
                 state.currentActiveNick = data.activeNick;
                 M.notifyActiveTurn?.(data.activeNick);
+                M.notifyOfferActiveTurn?.(data.activeNick);
                 changed = true;
             }
 

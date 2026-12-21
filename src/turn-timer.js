@@ -315,6 +315,7 @@
         }
 
         M.syncCreditFromDOM?.();
+        M.syncCreditOfferFromDOM?.();
 
         const info = readActiveTimerFromDOM();
         if (!info) {

@@ -6,6 +6,7 @@
     window.addEventListener('__mono_ws_reset', () => {
         M.resetAllMarkers();
         M.resetCreditTracker?.();
+        M.resetCreditOfferTracker?.();
         M.resetTurnTimer?.();
     });
 
@@ -16,6 +17,7 @@
     function onDomReady() {
         M.initObserver();
         M.initCreditTracker?.();
+        M.initCreditOfferTracker?.();
         M.initTurnTimer?.();
         M.scheduleRender();
     }
@@ -30,6 +32,7 @@
         if (e.persisted) {
             M.resetAllMarkers();
             M.resetCreditTracker?.();
+            M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
             M.scheduleRender();
         }
@@ -42,6 +45,7 @@
             M.state.lastUrl = location.href;
             M.resetAllMarkers();
             M.resetCreditTracker?.();
+            M.resetCreditOfferTracker?.();
             M.resetTurnTimer?.();
         }
     }, 500);
