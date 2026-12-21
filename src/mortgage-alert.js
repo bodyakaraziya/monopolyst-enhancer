@@ -20,6 +20,8 @@
     let titleEl = null;
     let listEl = null;
     let audioCtx = null;
+    let audioUnlockBound = false;
+
 
     let observer = null;
     let rafId = null;
@@ -156,38 +158,94 @@
         return 'Клітинка #' + cellId;
     }
 
-    function playAlertSound(isCritical) {
+        const UNLOCK_EVENTS = ['click', 'pointerup', 'keydown'];
+
+    function canUseAudio() {
+        return Boolean(navigator.userActivation?.hasBeenActive);
+    }
+
+    function playNotes(ctx, isCritical) {
+        const notes = isCritical ? [880, 660, 990] : [660, 880];
+        const start = ctx.currentTime;
+
+        notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            const t0 = start + idx * 0.14;
+
+            osc.type = isCritical ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(freq, t0);
+
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.exponentialRampToValueAtTime(isCritical ? 0.11 : 0.08, t0 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.13);
+        });
+    }
+
+    function removeAudioUnlockListeners() {
+        UNLOCK_EVENTS.forEach((evt) => {
+            window.removeEventListener(evt, unlockAudio, true);
+        });
+    }
+
+    function unlockAudio() {
         if (!CONFIG.soundEnabled) return;
         try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
             if (!Ctx) return;
-            if (!audioCtx) audioCtx = new Ctx();
+
+            if (!audioCtx) {
+                audioCtx = new Ctx();
+            }
             if (audioCtx.state === 'suspended') {
-                audioCtx.resume().catch(() => {});
+                audioCtx.resume().then(() => {
+                    if (audioCtx.state === 'running') {
+                        removeAudioUnlockListeners();
+                    }
+                }).catch(() => {});
+            } else if (audioCtx.state === 'running') {
+                removeAudioUnlockListeners();
+            }
+        } catch (e) {}
+    }
+
+    function bindAudioUnlock() {
+        if (audioUnlockBound || audioCtx?.state === 'running') return;
+        audioUnlockBound = true;
+        UNLOCK_EVENTS.forEach((evt) => {
+            window.addEventListener(evt, unlockAudio, { capture: true, passive: true });
+        });
+    }
+
+    function playAlertSound(isCritical) {
+        if (!CONFIG.soundEnabled) return;
+        try {
+            if (!audioCtx) {
+                if (!canUseAudio()) return;
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                audioCtx = new Ctx();
             }
 
-            const notes = isCritical ? [880, 660, 990] : [660, 880];
-            const start = audioCtx.currentTime;
+            if (audioCtx.state === 'running') {
+                playNotes(audioCtx, isCritical);
+                return;
+            }
 
-            notes.forEach((freq, idx) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                const t0 = start + idx * 0.14;
-
-                osc.type = isCritical ? 'triangle' : 'sine';
-                osc.frequency.setValueAtTime(freq, t0);
-
-                gain.gain.setValueAtTime(0.001, t0);
-                gain.gain.exponentialRampToValueAtTime(isCritical ? 0.11 : 0.08, t0 + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
-
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(t0);
-                osc.stop(t0 + 0.13);
-            });
+            if (audioCtx.state === 'suspended' && canUseAudio()) {
+                audioCtx.resume().then(() => {
+                    if (audioCtx.state === 'running') {
+                        playNotes(audioCtx, isCritical);
+                    }
+                }).catch(() => {});
+            }
         } catch (e) {
-            // Браузер може заблокувати звук до першого кліку — просто ігноруємо
+            // Браузер може обмежити звук до першої взаємодії зі сторінкою
         }
     }
 
@@ -433,6 +491,7 @@
 
     M.initMortgageAlerts = function () {
         ensureAlertHud();
+        bindAudioUnlock();
         M.syncMortgageAlerts();
 
         if (!observer && document.body) {
