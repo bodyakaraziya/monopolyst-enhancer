@@ -110,7 +110,7 @@
         }
 
         if (source === 'dom') {
-            // Ігноруємо повторне читання того самого "замороженого" числа
+            // Ігноруємо повторне читання того самого "замороженого" числа (включно після досягнення 0)
             if (cState.hasCredit && cState.lastRawDomTurns === turns) {
                 emitSnapshot();
                 return;
@@ -129,7 +129,12 @@
         cState.effectiveTurns = turns;
         cState.lastSyncAt = Date.now();
         cState.isEstimated = false;
-        logDebug('synced from ' + source, { turns, amount: cState.amountText });
+        logDebug(
+            turns <= 0
+                ? 'reached 0 -> hiding credit widget'
+                : 'synced from ' + source,
+            { turns, amount: cState.amountText }
+        );
         emitSnapshot();
     }
 
@@ -240,13 +245,13 @@
     }
 
     M.getCreditSnapshot = function () {
-        if (!cState.hasCredit || cState.effectiveTurns === null) {
+        if (!cState.hasCredit || cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
             return { visible: false };
         }
 
-        const turns = Math.max(0, cState.effectiveTurns);
+        const turns = cState.effectiveTurns;
         const label = cState.amountText ? ('Кредит · ' + cState.amountText) : 'Кредит';
-        const valText = (cState.isEstimated ? '~' : '') + formatTurnsUa(turns) + (turns === 0 ? '!' : '');
+        const valText = (cState.isEstimated ? '~' : '') + formatTurnsUa(turns);
 
         let tooltip = 'До повернення кредиту: ' + formatTurnsUa(turns);
         if (cState.amountText) tooltip += ' (' + cState.amountText + ')';
@@ -289,7 +294,7 @@
 
         if (wasMyTurn) {
             cState.myTurnActive = false;
-            if (!cState.hasCredit || cState.effectiveTurns === null) return;
+            if (!cState.hasCredit || cState.effectiveTurns === null || cState.effectiveTurns <= 0) return;
 
             const endedEpoch = cState.turnEpoch;
             const turnEndedAt = Date.now();
@@ -301,16 +306,21 @@
                 // Захист від мерехтіння: якщо хід повернувся назад чи вже синхронізувалось сервером — пропускаємо
                 if (cState.currentTurnNick === cState.myNick) return;
                 if (cState.lastDecrementedEpoch === endedEpoch) return;
-                if (!cState.hasCredit || cState.effectiveTurns === null) return;
+                if (!cState.hasCredit || cState.effectiveTurns === null || cState.effectiveTurns <= 0) return;
                 if (cState.lastSyncAt >= turnEndedAt) return;
 
                 cState.lastDecrementedEpoch = endedEpoch;
                 cState.effectiveTurns = Math.max(0, cState.effectiveTurns - 1);
                 cState.isEstimated = true;
-                logDebug('DOM stayed frozen -> local decrement', {
-                    newTurns: cState.effectiveTurns,
-                    domStillShows: cState.lastRawDomTurns
-                });
+                logDebug(
+                    cState.effectiveTurns === 0
+                        ? 'reached 0 -> hiding credit widget'
+                        : 'DOM stayed frozen -> local decrement',
+                    {
+                        newTurns: cState.effectiveTurns,
+                        domStillShows: cState.lastRawDomTurns
+                    }
+                );
                 emitSnapshot();
             }, GRACE_AFTER_TURN_END_MS);
         }
