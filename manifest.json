@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
   "version": "1.2.0",
-  "description": "Стрілки гравців, командні бейджі, пріоритет вікон та ефекти для monopolyst.online",
+  "description": "Стрілки гравців, командні бейджі, пріоритет вікон, ефекти та таймер ходу для monopolyst.online",
   "content_scripts": [
     {
       "matches": [
@@ -22,7 +22,8 @@
         "styles/00-tokens.css",
         "styles/10-popups-zindex.css",
         "styles/20-roll-effects.css",
-        "styles/30-board-arrows.css"
+        "styles/30-board-arrows.css",
+        "styles/40-turn-timer.css"
       ],
       "js": [
         "src/state.js",
@@ -34,6 +35,7 @@
         "src/renderer.js",
         "src/ws-filters.js",
         "src/ws-handler.js",
+        "src/turn-timer.js",
         "src/main.js"
       ],
       "run_at": "document_start",

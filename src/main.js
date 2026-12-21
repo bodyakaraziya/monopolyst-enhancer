@@ -1,42 +1,44 @@
 (function () {
-  "use strict";
+    'use strict';
 
-  const M = window.MonoMod;
+    const M = window.MonoMod;
 
-  // Підписуємось на WebSocket-події одразу на document_start, щоб не втратити перші пакети
-  window.addEventListener("__mono_ws_reset", () => {
-    M.resetAllMarkers();
-  });
+    window.addEventListener('__mono_ws_reset', () => {
+        M.resetAllMarkers();
+        M.resetTurnTimer?.();
+    });
 
-  window.addEventListener("__mono_ws_msg", (e) => {
-    M.processServerMessage(e.detail);
-  });
+    window.addEventListener('__mono_ws_msg', (e) => {
+        M.processServerMessage(e.detail);
+    });
 
-  function onDomReady() {
-    M.initObserver();
-    M.scheduleRender();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", onDomReady);
-  } else {
-    onDomReady();
-  }
-
-  // Очищуємо тільки при поверненні з bfcache (щоб не затирати ранні WS-пакети при звичайному завантаженні)
-  window.addEventListener("pageshow", (e) => {
-    if (e.persisted) {
-      M.resetAllMarkers();
-      M.scheduleRender();
+    function onDomReady() {
+        M.initObserver();
+        M.initTurnTimer?.();
+        M.scheduleRender();
     }
-  });
 
-  window.addEventListener("resize", M.scheduleRender);
-
-  setInterval(() => {
-    if (location.href !== M.state.lastUrl) {
-      M.state.lastUrl = location.href;
-      M.resetAllMarkers();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', onDomReady);
+    } else {
+        onDomReady();
     }
-  }, 500);
+
+    window.addEventListener('pageshow', (e) => {
+        if (e.persisted) {
+            M.resetAllMarkers();
+            M.resetTurnTimer?.();
+            M.scheduleRender();
+        }
+    });
+
+    window.addEventListener('resize', M.scheduleRender);
+
+    setInterval(() => {
+        if (location.href !== M.state.lastUrl) {
+            M.state.lastUrl = location.href;
+            M.resetAllMarkers();
+            M.resetTurnTimer?.();
+        }
+    }, 500);
 })();

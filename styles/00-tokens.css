@@ -1,7 +1,7 @@
 :root {
     --mono-fallback-color: #ec4899;
 
-    /* Палітра градієнта активної стрілки (легко змінити під себе) */
+    /* Палітра градієнта активної стрілки */
     --mono-active-grad-1: #fef9c3;
     --mono-active-grad-2: #fde047;
     --mono-active-grad-3: #f59e0b;
@@ -17,5 +17,6 @@
     --z-popup: 99990;
     --z-board-lift: 99995;
     --z-trade: 999999;
+    --z-turn-timer: 9999998;
     --z-screen-wave: 9999999;
 }
