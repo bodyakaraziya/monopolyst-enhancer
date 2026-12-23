@@ -3,23 +3,52 @@
 
     const M = window.MonoMod;
 
+    function allowsNick(mode, nick, myNick) {
+        if (mode === 'none') return false;
+        if (mode === 'me') return Boolean(myNick) && nick === myNick;
+        return true;
+    }
+
     M.renderBoardHighlights = function () {
-        if (M.settings && M.settings.arrows === false) {
+        const currentMode = M.settings?.currentPosMode || 'all';
+        const targetMode = M.settings?.targetCellMode || 'all';
+
+        if (currentMode === 'none' && targetMode === 'none') {
             M.clearBoardMarkers();
             return;
         }
+
         const state = M.state;
-        const { teamNumbers, validNicks } = M.syncFromDOM();
+        const { teamNumbers, validNicks, myNick } = M.syncFromDOM();
+        const effectiveMyNick = myNick || state.myNick || null;
 
         M.clearBoardMarkers();
         M.resetArrowIds();
 
         const cellOccupants = {};
-        Object.entries(state.playerPositions).forEach(([nick, cellId]) => {
-            if (typeof cellId !== 'number') return;
+        const allNicks = new Set([
+            ...Object.keys(state.playerPositions),
+            ...Object.keys(state.pendingTargets)
+        ]);
+
+        allNicks.forEach(nick => {
             if (validNicks && !validNicks.has(nick)) return;
-            if (!cellOccupants[cellId]) cellOccupants[cellId] = [];
-            cellOccupants[cellId].push(nick);
+
+            const target = state.pendingTargets[nick];
+            const hasTarget = target && typeof target.cellId === 'number';
+            const currentCell = state.playerPositions[nick];
+            const hasCurrent = typeof currentCell === 'number';
+
+            let chosenCell = null;
+            if (hasTarget && allowsNick(targetMode, nick, effectiveMyNick)) {
+                chosenCell = target.cellId;
+            } else if (hasCurrent && allowsNick(currentMode, nick, effectiveMyNick)) {
+                chosenCell = currentCell;
+            }
+
+            if (chosenCell === null) return;
+            if (!cellOccupants[chosenCell]) cellOccupants[chosenCell] = [];
+            cellOccupants[chosenCell].push(nick);
         });
 
         const bounds = Object.keys(cellOccupants).length > 0 ? M.getBoardBounds() : null;

@@ -2,9 +2,11 @@
     'use strict';
 
     const M = (window.MonoMod = window.MonoMod || {});
+    const ARROW_MODES = new Set(['all', 'me', 'none']);
 
     M.DEFAULT_SETTINGS = {
-        arrows: true,               // Стрілки гравців на полі
+        currentPosMode: 'all',      // 'all' | 'me' | 'none' — де зараз знаходяться гравці
+        targetCellMode: 'all',      // 'all' | 'me' | 'none' — куди попаде гравець після кидка/руху
         myArrow: true,              // Особливий вигляд твоєї стрілки
         popupsZindex: true,         // Пріоритет вікон (трейд > картка > діалоги > аукціон)
         rollButton: true,           // Кібер-неон на кнопці «Кинути»
@@ -22,7 +24,6 @@
     M.settings = { ...M.DEFAULT_SETTINGS };
 
     const CLASS_MAP = [
-        ['arrows', 'mono-opt-no-arrows'],
         ['myArrow', 'mono-opt-no-my-arrow'],
         ['popupsZindex', 'mono-opt-no-popups'],
         ['rollButton', 'mono-opt-no-roll-btn'],
@@ -33,6 +34,10 @@
         ['mortgageAlerts', 'mono-opt-no-mortgage-alert']
     ];
 
+    function normalizeMode(val, fallback) {
+        return ARROW_MODES.has(val) ? val : fallback;
+    }
+
     function clampTurns(val, fallback) {
         const n = Math.floor(Number(val));
         if (!Number.isFinite(n)) return fallback;
@@ -40,18 +45,28 @@
     }
 
     function normalizeSettings(raw) {
+        const legacyOff = raw && raw.arrows === false;
+        const fallbackMode = legacyOff ? 'none' : 'all';
+
         const s = { ...M.DEFAULT_SETTINGS, ...(raw || {}) };
+        s.currentPosMode = normalizeMode(raw?.currentPosMode, fallbackMode);
+        s.targetCellMode = normalizeMode(raw?.targetCellMode, fallbackMode);
         s.mortgageWarnTurns = clampTurns(s.mortgageWarnTurns, M.DEFAULT_SETTINGS.mortgageWarnTurns);
         s.mortgageCriticalTurns = clampTurns(s.mortgageCriticalTurns, M.DEFAULT_SETTINGS.mortgageCriticalTurns);
         if (s.mortgageCriticalTurns > s.mortgageWarnTurns) {
             s.mortgageCriticalTurns = s.mortgageWarnTurns;
         }
+        delete s.arrows;
         return s;
     }
 
     M.applySettingsClasses = function () {
         const root = document.documentElement;
         if (!root) return;
+        const bothArrowsOff =
+            M.settings.currentPosMode === 'none' && M.settings.targetCellMode === 'none';
+        root.classList.toggle('mono-opt-no-arrows', bothArrowsOff);
+
         CLASS_MAP.forEach(([key, cls]) => {
             root.classList.toggle(cls, !M.settings[key]);
         });
@@ -71,7 +86,14 @@
 
         if (!globalThis.chrome?.storage?.sync) return;
 
-        chrome.storage.sync.get(M.DEFAULT_SETTINGS, (data) => {
+        const query = {
+            ...M.DEFAULT_SETTINGS,
+            currentPosMode: null,
+            targetCellMode: null,
+            arrows: null
+        };
+
+        chrome.storage.sync.get(query, (data) => {
             const prev = { ...M.settings };
             M.settings = normalizeSettings(data);
             notifyChange(prev);

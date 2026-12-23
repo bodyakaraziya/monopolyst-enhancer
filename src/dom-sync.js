@@ -38,10 +38,10 @@
 
     M.syncFromDOM = function () {
         const panel = document.getElementById('playersPanel');
-        if (!panel) return { teamNumbers: {}, validNicks: null };
+        if (!panel) return { teamNumbers: {}, validNicks: null, myNick: M.state.myNick || null };
 
         const cards = Array.from(panel.querySelectorAll('.pc-card[data-nick]'));
-        if (cards.length === 0) return { teamNumbers: {}, validNicks: null };
+        if (cards.length === 0) return { teamNumbers: {}, validNicks: null, myNick: M.state.myNick || null };
 
         const isTeams = panel.classList.contains('players-panel--teams') ||
                         panel.querySelector('.pc-team-row') !== null;
@@ -50,6 +50,7 @@
         const domColors = {};
         const cardHints = {};
         let domActiveNick = null;
+        let domMyNick = null;
 
         cards.forEach(card => {
             const nick = card.getAttribute('data-nick')?.trim();
@@ -60,6 +61,9 @@
 
             if (card.classList.contains('is-turn')) {
                 domActiveNick = nick;
+            }
+            if (card.classList.contains('is-me')) {
+                domMyNick = nick;
             }
 
             const tokenDot = card.querySelector('.pc-token-dot');
@@ -89,6 +93,7 @@
 
             // Скидаємо все при зміні режиму (Соло <-> Команди) або повністю новому складі столу
             if (!sameMode || (prevNicks.length > 0 && !hasOverlap)) {
+                M.clearAllPendingTargets?.();
                 state.playerPositions = {};
                 state.playerColors = {};
                 state.currentActiveNick = null;
@@ -103,20 +108,27 @@
         Object.keys(state.playerPositions).forEach(n => {
             if (!nickSet.has(n)) delete state.playerPositions[n];
         });
+        Object.keys(state.pendingTargets).forEach(n => {
+            if (!nickSet.has(n)) M.clearPendingTarget?.(n);
+        });
         Object.keys(state.playerColors).forEach(n => {
             if (!nickSet.has(n)) delete state.playerColors[n];
         });
 
         Object.assign(state.playerColors, domColors);
+        state.myNick = domMyNick;
 
         if (domActiveNick) {
+            if (state.currentActiveNick !== domActiveNick) {
+                M.commitPendingTargetsExcept?.(domActiveNick);
+            }
             state.currentActiveNick = domActiveNick;
         }
 
         const domGroups = isTeams ? buildTeamGroups(panel, domNicks, cardHints) : [];
         const teamNumbers = M.resolveTeamNumbers(domGroups, isTeams, cardHints);
 
-        return { teamNumbers, validNicks: nickSet };
+        return { teamNumbers, validNicks: nickSet, myNick: domMyNick };
     };
 
     M.initObserver = function () {

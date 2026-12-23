@@ -37,9 +37,11 @@
 
             if (isElimNow) {
                 if (M.markPlayerEliminated?.(nick, 'ws')) {
+                    M.clearPendingTarget?.(nick);
                     updated = true;
-                } else if (nick in state.playerPositions) {
+                } else if (nick in state.playerPositions || nick in state.pendingTargets) {
                     delete state.playerPositions[nick];
+                    M.clearPendingTarget?.(nick);
                     delete state.playerColors[nick];
                     updated = true;
                 }
@@ -48,8 +50,9 @@
 
             // Не даємо старим WS-пакетам повернути стрілку вже вибулому гравцю
             if (M.isPlayerEliminated?.(nick)) {
-                if (nick in state.playerPositions || nick in state.playerColors) {
+                if (nick in state.playerPositions || nick in state.pendingTargets || nick in state.playerColors) {
                     delete state.playerPositions[nick];
+                    M.clearPendingTarget?.(nick);
                     delete state.playerColors[nick];
                     updated = true;
                 }
@@ -58,8 +61,18 @@
 
             const pos = M.extractPlayerPosition(item, fromNamedPlayerList);
             if (pos !== null) {
-                state.playerPositions[nick] = pos;
-                updated = true;
+                const pending = state.pendingTargets[nick];
+                if (pending) {
+                    // Поки триває хід, сервер у players часто вже пише фінальну клітинку —
+                    // не перезаписуємо стару позицію, а оновлюємо ціль, якщо вона ще змінилась
+                    if (pos !== pending.cellId && pos !== state.playerPositions[nick]) {
+                        pending.cellId = pos;
+                        updated = true;
+                    }
+                } else {
+                    state.playerPositions[nick] = pos;
+                    updated = true;
+                }
             }
 
             const foundColor = M.extractPlayerColorFromObj(item);
@@ -79,6 +92,9 @@
         if (typeof obj.activeNick === 'string' && obj.activeNick) {
             const activeNick = obj.activeNick.trim();
             if (activeNick && !M.isPlayerEliminated?.(activeNick)) {
+                if (state.currentActiveNick !== activeNick) {
+                    M.commitPendingTargetsExcept?.(activeNick);
+                }
                 state.currentActiveNick = activeNick;
                 M.notifyActiveTurn?.(activeNick);
                 M.notifyOfferActiveTurn?.(activeNick);
@@ -123,9 +139,11 @@
 
             if (isElimEvent && elimNick) {
                 if (M.markPlayerEliminated?.(elimNick, 'ws')) {
+                    M.clearPendingTarget?.(elimNick);
                     changed = true;
                 } else {
                     delete state.playerPositions[elimNick];
+                    M.clearPendingTarget?.(elimNick);
                     delete state.playerColors[elimNick];
                     changed = true;
                 }
@@ -135,6 +153,9 @@
             if (!isNonMove && typeof data.activeNick === 'string' && data.activeNick) {
                 const activeNick = data.activeNick.trim();
                 if (activeNick && !M.isPlayerEliminated?.(activeNick)) {
+                    if (state.currentActiveNick !== activeNick) {
+                        M.commitPendingTargetsExcept?.(activeNick);
+                    }
                     state.currentActiveNick = activeNick;
                     M.notifyActiveTurn?.(activeNick);
                     M.notifyOfferActiveTurn?.(activeNick);
@@ -146,18 +167,26 @@
             const nickIsEliminated = eventNick && M.isPlayerEliminated?.(eventNick);
 
             if (!nickIsEliminated && eventTypes.includes('roll') && eventNick && M.isValidCellIndex(data.finalCell)) {
-                state.playerPositions[eventNick] = data.finalCell;
+                const fromCell = data.fromCell ?? data.oldCell ?? data.prevCell;
+                if (!(eventNick in state.playerPositions) && M.isValidCellIndex(fromCell)) {
+                    state.playerPositions[eventNick] = fromCell;
+                }
+                M.setPendingTarget?.(eventNick, data.finalCell, true);
                 changed = true;
-                logDebug('roll ->', { nick: eventNick, cell: data.finalCell });
+                logDebug('roll target ->', { nick: eventNick, cell: data.finalCell });
             } else if (!nickIsEliminated && !isNonMove && eventNick) {
                 const moveDest = isMove
                     ? (data.finalCell ?? data.toCell ?? data.newCell ?? data.cellId ?? data.pos ?? data.position ?? data.cell)
                     : (!M.hasNonMovePayload(data) ? (data.finalCell ?? data.toCell ?? data.newCell) : null);
 
                 if (M.isValidCellIndex(moveDest)) {
-                    state.playerPositions[eventNick] = moveDest;
+                    const fromCell = data.fromCell ?? data.oldCell ?? data.prevCell;
+                    if (!(eventNick in state.playerPositions) && M.isValidCellIndex(fromCell)) {
+                        state.playerPositions[eventNick] = fromCell;
+                    }
+                    M.setPendingTarget?.(eventNick, moveDest, false);
                     changed = true;
-                    logDebug('move ->', { types: eventTypes, nick: eventNick, cell: moveDest });
+                    logDebug('move target ->', { types: eventTypes, nick: eventNick, cell: moveDest });
                 }
             } else if (isNonMove && (data.cellId !== undefined || data.toCell !== undefined)) {
                 logDebug('ignored non-move', { types: eventTypes, nick: eventNick, cellId: data.cellId });

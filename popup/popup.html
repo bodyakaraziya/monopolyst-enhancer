@@ -18,13 +18,29 @@
         <section class="card">
             <div class="card-title">Ігрове поле</div>
 
-            <label class="row">
+            <div class="mode-block">
                 <span class="row-text">
-                    <span class="row-name">Стрілки гравців</span>
-                    <span class="row-sub">Вказівники та номери команд</span>
+                    <span class="row-name">Де зараз гравці</span>
+                    <span class="row-sub">Поточна позиція фішок на полі</span>
                 </span>
-                <input type="checkbox" class="toggle" data-key="arrows" />
-            </label>
+                <div class="seg" role="group" aria-label="Де зараз гравці" data-mode-key="currentPosMode">
+                    <button type="button" class="seg-btn" data-val="all">Всі</button>
+                    <button type="button" class="seg-btn" data-val="me">Лише я</button>
+                    <button type="button" class="seg-btn" data-val="none">Вимк</button>
+                </div>
+            </div>
+
+            <div class="mode-block">
+                <span class="row-text">
+                    <span class="row-name">Куди попадеш</span>
+                    <span class="row-sub">Цільова клітинка після кидка або руху</span>
+                </span>
+                <div class="seg" role="group" aria-label="Куди попадеш" data-mode-key="targetCellMode">
+                    <button type="button" class="seg-btn" data-val="all">Всі</button>
+                    <button type="button" class="seg-btn" data-val="me">Лише я</button>
+                    <button type="button" class="seg-btn" data-val="none">Вимк</button>
+                </div>
+            </div>
 
             <label class="row">
                 <span class="row-text">

@@ -168,6 +168,11 @@
     }
 
     M.syncMyArrow = function () {
+        if (M.settings && M.settings.myArrow === false) {
+            M.resetMyArrow();
+            return;
+        }
+
         const arrows = Array.from(document.querySelectorAll('.my-neon-arrow'));
         if (arrows.length === 0) return;
 

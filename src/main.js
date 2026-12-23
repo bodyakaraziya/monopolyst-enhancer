@@ -4,9 +4,19 @@
     const M = window.MonoMod;
 
     M.onSettingsChanged = function (settings, prev) {
-        if (prev && settings.arrows !== prev.arrows) {
+        if (
+            prev &&
+            (settings.currentPosMode !== prev.currentPosMode ||
+             settings.targetCellMode !== prev.targetCellMode)
+        ) {
             M.scheduleRender?.();
         }
+
+        if (prev && settings.myArrow !== prev.myArrow) {
+            M.syncMyArrow?.();
+        }
+
+
         if (
             prev &&
             (settings.mortgageWarnTurns !== prev.mortgageWarnTurns ||

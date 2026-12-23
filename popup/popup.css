@@ -208,3 +208,40 @@ body {
 .status.is-visible {
     opacity: 1;
 }
+
+.mode-block {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+}
+
+.seg-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 5px 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.seg-btn:hover {
+    color: var(--text);
+}
+
+.seg-btn.is-active {
+    background: linear-gradient(90deg, #0ea5e9, #ec4899);
+    color: #ffffff;
+}
