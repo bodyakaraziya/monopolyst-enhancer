@@ -156,8 +156,10 @@
     animation: none !important;
 }
 
-
 .my-neon-arrow-wrap {
+    --arrow-dir: row;
+    --arrow-rot: 0deg;
+
     position: absolute !important;
     display: flex !important;
     align-items: center !important;
@@ -178,6 +180,7 @@
 
 .my-neon-arrow {
     display: inline-flex !important;
+    flex-direction: var(--arrow-dir) !important;
     align-items: center !important;
     gap: 3px !important;
     line-height: 0 !important;
@@ -194,6 +197,7 @@
     align-items: center !important;
     justify-content: center !important;
     transform-origin: center center !important;
+    transform: rotate(var(--arrow-rot)) !important;
     line-height: 0 !important;
 }
 
@@ -277,47 +281,43 @@
 .my-neon-arrow-wrap.pos-side-top {
     top: calc(100% + 4px) !important;
     left: 50% !important;
+    align-items: flex-start !important;
+    --arrow-dir: column;
+    --arrow-rot: 0deg;
     animation: bounceFromTop 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-side-top .my-arrow-glyph {
-    transform: rotate(0deg) !important;
 }
 
 .my-neon-arrow-wrap.pos-side-bottom {
     bottom: calc(100% + 4px) !important;
     left: 50% !important;
+    align-items: flex-end !important;
+    --arrow-dir: column-reverse;
+    --arrow-rot: 180deg;
     animation: bounceFromBottom 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-side-bottom .my-arrow-glyph {
-    transform: rotate(180deg) !important;
 }
 
 .my-neon-arrow-wrap.pos-side-left {
     left: calc(100% + 4px) !important;
     top: 50% !important;
     flex-direction: column !important;
+    align-items: flex-start !important;
     max-width: none !important;
     max-height: 132px !important;
+    --arrow-dir: row;
+    --arrow-rot: -90deg;
     animation: bounceFromLeft 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-side-left .my-arrow-glyph {
-    transform: rotate(-90deg) !important;
 }
 
 .my-neon-arrow-wrap.pos-side-right {
     right: calc(100% + 4px) !important;
     top: 50% !important;
     flex-direction: column !important;
+    align-items: flex-end !important;
     max-width: none !important;
     max-height: 132px !important;
+    --arrow-dir: row-reverse;
+    --arrow-rot: 90deg;
     animation: bounceFromRight 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-side-right .my-arrow-glyph {
-    transform: rotate(90deg) !important;
 }
 
 /* ===== 4 кути (по 45°) ===== */
@@ -326,11 +326,9 @@
     left: calc(100% + 3px) !important;
     justify-content: flex-start !important;
     align-items: flex-start !important;
+    --arrow-dir: column;
+    --arrow-rot: -45deg;
     animation: bounceCornerTL 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-tl .my-arrow-glyph {
-    transform: rotate(-45deg) !important;
 }
 
 .my-neon-arrow-wrap.pos-corner-tr {
@@ -338,15 +336,9 @@
     right: calc(100% + 3px) !important;
     justify-content: flex-end !important;
     align-items: flex-start !important;
+    --arrow-dir: column;
+    --arrow-rot: 45deg;
     animation: bounceCornerTR 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-tr .my-neon-arrow {
-    flex-direction: row-reverse !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-tr .my-arrow-glyph {
-    transform: rotate(45deg) !important;
 }
 
 .my-neon-arrow-wrap.pos-corner-br {
@@ -354,15 +346,9 @@
     right: calc(100% + 3px) !important;
     justify-content: flex-end !important;
     align-items: flex-end !important;
+    --arrow-dir: column-reverse;
+    --arrow-rot: 135deg;
     animation: bounceCornerBR 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-br .my-neon-arrow {
-    flex-direction: row-reverse !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-br .my-arrow-glyph {
-    transform: rotate(135deg) !important;
 }
 
 .my-neon-arrow-wrap.pos-corner-bl {
@@ -370,9 +356,7 @@
     left: calc(100% + 3px) !important;
     justify-content: flex-start !important;
     align-items: flex-end !important;
+    --arrow-dir: column-reverse;
+    --arrow-rot: -135deg;
     animation: bounceCornerBL 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-bl .my-arrow-glyph {
-    transform: rotate(-135deg) !important;
 }
