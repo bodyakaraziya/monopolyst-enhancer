@@ -5,8 +5,10 @@
 
     // ===== НАЛАШТУВАННЯ ОПТИМІСТИЧНОГО ВІДОБРАЖЕННЯ =====
     const OPTIMISTIC_CONFIG = {
-        defaultTurns: 15,    // null = "Взято…"; постав число (напр. 15), щоб одразу показати "~15 ходів"
-        rollbackMs: 3500       // Авто-відкат, якщо сервер/DOM не підтвердив кредит за цей час
+        defaultTurns: 15,         // null = "Взято…"; число = одразу показати "~15 ходів"
+        rollbackMs: 0,            // 0 = не відкочувати взяття через лаг сервера (відкат лише на WS-помилку)
+        repayMinBalance: 6000,    // Мінімальний баланс у К-одиницях (6 000К ₴) для погашення
+        repayRollbackMs: 0        // 0 = не повертати кредит через лаг сервера (відкат лише на WS-помилку / нове число)
     };
 
     const GRACE_AFTER_TURN_END_MS = 900;
@@ -34,6 +36,8 @@
         myNick: null,
         hasCredit: false,
         isOptimistic: false,
+        isOptimisticRepay: false,
+        optimisticDecrements: 0,
         effectiveTurns: null,
         amountText: '',
         lastRawDomTurns: null,
@@ -41,13 +45,19 @@
         lastSyncAt: 0,
         isEstimated: false,
 
+        preRepaySnapshot: null,
+        repayFromDomTurns: null,
+        repayFromWsTurns: null,
+
         currentTurnNick: null,
         myTurnActive: false,
         turnEpoch: 0,
         lastDecrementedEpoch: -1,
+
         turnEndTimer: null,
         badgeMissingTimer: null,
         optimisticTimer: null,
+        repayTimer: null,
         loggedCreditKeys: false
     };
 
@@ -72,6 +82,36 @@
             if (/^\d{1,3}$/.test(clean)) return Number(clean);
         }
         return null;
+    }
+
+    // Повертає суму в К-одиницях гри ("4 800К ₴" -> 4800, "6М ₴" -> 6000)
+    function parseMoneyToK(rawText) {
+        const compact = normalizeSpaces(rawText).replace(/\u2212/g, '-').replace(/\s+/g, '');
+        if (!compact) return null;
+
+        const match = compact.match(/(-?\d+(?:[.,]\d+)?)(тис\.?|млн\.?|[КKМM])?/i);
+        if (!match) return null;
+
+        const value = Number(match[1].replace(',', '.'));
+        if (!Number.isFinite(value)) return null;
+
+        const suffix = (match[2] || '').toLowerCase();
+        if (suffix === 'м' || suffix === 'm' || suffix.startsWith('млн')) {
+            return value * 1000;
+        }
+        return value;
+    }
+
+    function getMyCard() {
+        return document.querySelector('#playersPanel .pc-card.is-me[data-nick]') || null;
+    }
+
+    function getRequiredRepayK() {
+        const parsedDebt = cState.amountText ? parseMoneyToK(cState.amountText) : null;
+        if (parsedDebt !== null && parsedDebt > OPTIMISTIC_CONFIG.repayMinBalance) {
+            return parsedDebt;
+        }
+        return OPTIMISTIC_CONFIG.repayMinBalance;
     }
 
     function formatTurnsUa(n) {
@@ -104,16 +144,47 @@
         }
     }
 
+    function cancelRepayTimer() {
+        if (cState.repayTimer) {
+            clearTimeout(cState.repayTimer);
+            cState.repayTimer = null;
+        }
+    }
+
+    function cancelAllTimers() {
+        cancelPendingDecrement();
+        cancelBadgeMissingTimer();
+        cancelOptimisticTimer();
+        cancelRepayTimer();
+    }
+
+    function clearRepayMeta() {
+        cState.isOptimisticRepay = false;
+        cState.preRepaySnapshot = null;
+        cState.repayFromDomTurns = null;
+        cState.repayFromWsTurns = null;
+    }
+
+    function isStaleRepayTurns(turns) {
+        return (
+            (cState.repayFromDomTurns !== null && turns === cState.repayFromDomTurns) ||
+            (cState.repayFromWsTurns !== null && turns === cState.repayFromWsTurns) ||
+            (cState.preRepaySnapshot?.effectiveTurns !== null &&
+             cState.preRepaySnapshot?.effectiveTurns !== undefined &&
+             turns === cState.preRepaySnapshot.effectiveTurns)
+        );
+    }
+
     function emitSnapshot() {
         M.renderCreditWidget?.(M.getCreditSnapshot());
     }
 
     function clearCredit() {
-        cancelPendingDecrement();
-        cancelBadgeMissingTimer();
-        cancelOptimisticTimer();
+        cancelAllTimers();
+        clearRepayMeta();
         cState.hasCredit = false;
         cState.isOptimistic = false;
+        cState.optimisticDecrements = 0;
         cState.effectiveTurns = null;
         cState.amountText = '';
         cState.lastRawDomTurns = null;
@@ -122,45 +193,139 @@
         emitSnapshot();
     }
 
-    function triggerOptimisticCredit() {
-        // Не перетираємо вже підтверджений активний кредит або активне очікування
-        if (cState.isOptimistic) return;
-        if (cState.hasCredit && cState.effectiveTurns !== null && cState.effectiveTurns > 0) return;
+    function restorePreRepayState() {
+        const snap = cState.preRepaySnapshot;
+        cancelRepayTimer();
+        clearRepayMeta();
 
-        cancelPendingDecrement();
-        cancelBadgeMissingTimer();
-        cancelOptimisticTimer();
+        if (snap && snap.hasCredit) {
+            Object.assign(cState, snap);
+        }
+        emitSnapshot();
+    }
+
+    function triggerOptimisticCredit() {
+        if (cState.isOptimistic) return;
+        // Дозволяємо нове взяття, навіть якщо висить попередній optimisticRepay
+        if (!cState.isOptimisticRepay && cState.hasCredit && cState.effectiveTurns !== null && cState.effectiveTurns > 0) {
+            return;
+        }
+
+        cancelAllTimers();
+        clearRepayMeta();
 
         cState.hasCredit = true;
         cState.isOptimistic = true;
+        cState.optimisticDecrements = 0;
         cState.effectiveTurns = OPTIMISTIC_CONFIG.defaultTurns;
         cState.amountText = '';
         cState.lastRawDomTurns = null;
         cState.lastRawWsTurns = null;
+        cState.lastSyncAt = 0;
         cState.isEstimated = true;
 
-        logDebug('credit button clicked -> optimistic state', {
+        logDebug('take clicked -> optimistic credit', {
             defaultTurns: OPTIMISTIC_CONFIG.defaultTurns,
             rollbackMs: OPTIMISTIC_CONFIG.rollbackMs
         });
         emitSnapshot();
 
-        cState.optimisticTimer = setTimeout(() => {
-            cState.optimisticTimer = null;
-            if (!cState.isOptimistic) return;
-            logDebug('no confirmation from server/DOM -> rollback optimistic credit');
-            clearCredit();
-        }, OPTIMISTIC_CONFIG.rollbackMs);
+        if (OPTIMISTIC_CONFIG.rollbackMs > 0) {
+            cState.optimisticTimer = setTimeout(() => {
+                cState.optimisticTimer = null;
+                if (!cState.isOptimistic) return;
+                logDebug('no confirmation -> rollback optimistic take');
+                clearCredit();
+            }, OPTIMISTIC_CONFIG.rollbackMs);
+        }
+    }
+
+    function triggerOptimisticRepay() {
+        if (!cState.hasCredit || cState.isOptimisticRepay) return;
+        // Якщо вже 0, віджет і так схований; не стираємо lastRawDomTurns до зникнення бейджа
+        if (!cState.isOptimistic && cState.effectiveTurns === 0) return;
+
+        const myCard = getMyCard();
+        const moneyEl = myCard?.querySelector('.pc-row-val.money');
+        const balanceK = moneyEl ? parseMoneyToK(moneyEl.textContent) : null;
+        const requiredK = getRequiredRepayK();
+
+        if (balanceK === null || balanceK < requiredK) {
+            logDebug('repay clicked, balance check skipped', { balanceK, requiredK });
+            return;
+        }
+
+        cancelAllTimers();
+
+        cState.preRepaySnapshot = {
+            hasCredit: cState.hasCredit,
+            isOptimistic: cState.isOptimistic,
+            optimisticDecrements: cState.optimisticDecrements,
+            effectiveTurns: cState.effectiveTurns,
+            amountText: cState.amountText,
+            lastRawDomTurns: cState.lastRawDomTurns,
+            lastRawWsTurns: cState.lastRawWsTurns,
+            lastSyncAt: cState.lastSyncAt,
+            isEstimated: cState.isEstimated
+        };
+        cState.repayFromDomTurns = cState.lastRawDomTurns;
+        cState.repayFromWsTurns = cState.lastRawWsTurns;
+        cState.isOptimistic = false;
+        cState.isOptimisticRepay = true;
+
+        logDebug('repay clicked -> optimistic hide', {
+            balanceK,
+            requiredK,
+            fromDom: cState.repayFromDomTurns,
+            fromWs: cState.repayFromWsTurns
+        });
+        emitSnapshot();
+
+        if (OPTIMISTIC_CONFIG.repayRollbackMs > 0) {
+            cState.repayTimer = setTimeout(() => {
+                cState.repayTimer = null;
+                if (!cState.isOptimisticRepay) return;
+
+                const card = getMyCard();
+                if (!card || !parseDomCreditBadge(card)) {
+                    logDebug('repay timeout & badge gone -> cleared');
+                    clearCredit();
+                    return;
+                }
+
+                logDebug('repay not confirmed -> rollback credit widget');
+                restorePreRepayState();
+            }, OPTIMISTIC_CONFIG.repayRollbackMs);
+        }
+    }
+
+    function classifyCreditButton(btn) {
+        const onclickAttr = (btn.getAttribute('onclick') || '').toLowerCase();
+        if (onclickAttr.includes('sendcreditrepay')) return 'repay';
+        if (onclickAttr.includes('sendcredittake')) return 'take';
+
+        const text = normalizeSpaces(btn.textContent);
+        if (/повернути|погасити/i.test(text)) return 'repay';
+        if (/кредит|взяти/i.test(text)) return 'take';
+        return null;
     }
 
     function onCreditButtonClick(e) {
         const target = e.target instanceof Element ? e.target : e.target?.parentElement;
-        const btn = target?.closest?.('button.player-menu-btn--credit, button[onclick*="sendCreditTake"]');
+        const btn = target?.closest?.(
+            'button.player-menu-btn--credit, button[onclick*="sendCreditTake"], button[onclick*="sendCreditRepay"]'
+        );
         if (!btn) return;
         if (btn.disabled || btn.classList.contains('is-locked') || btn.getAttribute('aria-disabled') === 'true') {
             return;
         }
-        triggerOptimisticCredit();
+
+        const action = classifyCreditButton(btn);
+        if (action === 'repay') {
+            triggerOptimisticRepay();
+        } else if (action === 'take') {
+            triggerOptimisticCredit();
+        }
     }
 
     function bindCreditButtonListener() {
@@ -171,22 +336,39 @@
 
     function applyAuthoritativeTurns(turns, source, amountText) {
         cancelBadgeMissingTimer();
-        const wasOptimistic = cState.isOptimistic;
 
+        if (cState.isOptimisticRepay) {
+            if (turns <= 0) {
+                logDebug('reached 0 during optimistic repay -> cleared');
+                clearCredit();
+                return;
+            }
+            if (isStaleRepayTurns(turns)) {
+                // Захист від старого "замороженого" бейджа або пакета WS під час лагу сервера
+                return;
+            }
+            logDebug('new credit turns arrived during optimistic repay -> syncing', { turns, source });
+            cancelRepayTimer();
+            clearRepayMeta();
+        }
+
+        // Під час очікування нового кредиту ігноруємо запізнілий 0 від попереднього стану
+        if (cState.isOptimistic && turns <= 0) {
+            return;
+        }
+
+        const wasOptimistic = cState.isOptimistic;
         if (amountText) {
             cState.amountText = amountText;
         }
 
         if (source === 'dom') {
-            // Ігноруємо повторне читання того самого "замороженого" числа (включно після досягнення 0)
             if (!wasOptimistic && cState.hasCredit && cState.lastRawDomTurns === turns) {
-                emitSnapshot();
                 return;
             }
             cState.lastRawDomTurns = turns;
         } else if (source === 'ws') {
             if (!wasOptimistic && cState.hasCredit && cState.lastRawWsTurns === turns) {
-                emitSnapshot();
                 return;
             }
             cState.lastRawWsTurns = turns;
@@ -194,18 +376,46 @@
 
         cancelPendingDecrement();
         cancelOptimisticTimer();
+
+        // Якщо сервер із запізненням віддав стартове число (напр. 15), поки ми вже локально відрахували ходи
+        const laggedInitialMatch =
+            wasOptimistic &&
+            cState.optimisticDecrements > 0 &&
+            OPTIMISTIC_CONFIG.defaultTurns !== null &&
+            turns === OPTIMISTIC_CONFIG.defaultTurns;
+
         cState.hasCredit = true;
         cState.isOptimistic = false;
-        cState.effectiveTurns = turns;
         cState.lastSyncAt = Date.now();
-        cState.isEstimated = false;
+
+        if (laggedInitialMatch) {
+            cState.effectiveTurns = Math.max(0, turns - cState.optimisticDecrements);
+            cState.isEstimated = true;
+        } else {
+            cState.effectiveTurns = turns;
+            cState.optimisticDecrements = 0;
+            cState.isEstimated = false;
+        }
+
         logDebug(
-            turns <= 0
+            cState.effectiveTurns <= 0
                 ? 'reached 0 -> hiding credit widget'
                 : (wasOptimistic ? 'optimistic confirmed from ' + source : 'synced from ' + source),
-            { turns, amount: cState.amountText }
+            {
+                rawTurns: turns,
+                effectiveTurns: cState.effectiveTurns,
+                amount: cState.amountText,
+                laggedInitialMatch
+            }
         );
         emitSnapshot();
+    }
+
+    function hasVisibleOfferBadge(card) {
+        const offer = card?.querySelector('.pc-credit-badge--offer');
+        if (!offer) return false;
+        if (offer.hidden || offer.dataset.monoOfferHidden === '1') return false;
+        return true;
     }
 
     function parseDomCreditBadge(card) {
@@ -215,12 +425,12 @@
         const text = normalizeSpaces(badge.textContent);
         const title = normalizeSpaces(badge.getAttribute('title') || '');
 
-        if (text.includes('⏳') || /перший\s+кредит|до\s+першого/i.test(title)) {
+        if (text.includes('⏳') || /перший\s+кредит|наступний\s+кредит|до\s+першого/i.test(title)) {
             return null;
         }
 
         let turns = null;
-        const titleTurnsMatch = title.match(/(?:залишилось|лишилось|залишилося|лишилося|ще|через)\s*(\d{1,3})/i);
+        const titleTurnsMatch = title.match(/(?:залишилось|лишилось|залишилося|лишилося|ще|через)[:\s-]*(\d{1,3})/i);
         if (titleTurnsMatch) {
             turns = Number(titleTurnsMatch[1]);
         } else {
@@ -244,7 +454,6 @@
     function extractCreditFromObject(obj) {
         if (!obj || typeof obj !== 'object') return null;
 
-        // 1. Вкладений об'єкт credit / loan / debt
         for (const key of CREDIT_OBJ_KEYS) {
             if (!(key in obj)) continue;
             const val = obj[key];
@@ -278,7 +487,6 @@
             }
         }
 
-        // 2. Плоскі поля creditTurns / loanTurnsLeft ...
         let flatTurns = null;
         for (const tk of CREDIT_TURNS_KEYS) {
             if (tk in obj) {
@@ -315,7 +523,10 @@
     }
 
     M.getCreditSnapshot = function () {
-        if (!cState.hasCredit) {
+        if (M.settings?.creditTracker === false) {
+            return { visible: false };
+        }
+        if (!cState.hasCredit || cState.isOptimisticRepay) {
             return { visible: false };
         }
 
@@ -342,7 +553,7 @@
         let tooltip = 'До повернення кредиту: ' + formatTurnsUa(turns);
         if (cState.amountText) tooltip += ' (' + cState.amountText + ')';
         if (cState.isOptimistic) {
-            tooltip += ' · Очікуємо підтвердження сервера';
+            tooltip += ' · Очікуємо підтвердження сервера (локальний відлік)';
         } else if (cState.isEstimated && cState.lastRawDomTurns !== null) {
             tooltip += ' · На сайті зависло ' + cState.lastRawDomTurns + ' (скориговано за твоїми ходами)';
         }
@@ -376,13 +587,18 @@
             return;
         }
 
-        // Хід перейшов до іншого гравця (ігноруємо порожні значення/анімації)
         const wasMyTurn = cState.myTurnActive;
         cState.currentTurnNick = cleanNick;
 
         if (wasMyTurn) {
             cState.myTurnActive = false;
-            if (!cState.hasCredit || cState.isOptimistic || cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
+            // Оптимістичний кредит теж рахує ходи, якщо сервер підвисає
+            if (
+                !cState.hasCredit ||
+                cState.isOptimisticRepay ||
+                cState.effectiveTurns === null ||
+                cState.effectiveTurns <= 0
+            ) {
                 return;
             }
 
@@ -393,16 +609,23 @@
             cState.turnEndTimer = setTimeout(() => {
                 cState.turnEndTimer = null;
 
-                // Захист від мерехтіння: якщо хід повернувся назад чи вже синхронізувалось сервером — пропускаємо
                 if (cState.currentTurnNick === cState.myNick) return;
                 if (cState.lastDecrementedEpoch === endedEpoch) return;
-                if (!cState.hasCredit || cState.isOptimistic || cState.effectiveTurns === null || cState.effectiveTurns <= 0) {
+                if (
+                    !cState.hasCredit ||
+                    cState.isOptimisticRepay ||
+                    cState.effectiveTurns === null ||
+                    cState.effectiveTurns <= 0
+                ) {
                     return;
                 }
                 if (cState.lastSyncAt >= turnEndedAt) return;
 
                 cState.lastDecrementedEpoch = endedEpoch;
                 cState.effectiveTurns = Math.max(0, cState.effectiveTurns - 1);
+                if (cState.isOptimistic) {
+                    cState.optimisticDecrements++;
+                }
                 cState.isEstimated = true;
                 logDebug(
                     cState.effectiveTurns === 0
@@ -410,6 +633,8 @@
                         : 'DOM stayed frozen -> local decrement',
                     {
                         newTurns: cState.effectiveTurns,
+                        isOptimistic: cState.isOptimistic,
+                        optimisticDecrements: cState.optimisticDecrements,
                         domStillShows: cState.lastRawDomTurns
                     }
                 );
@@ -433,7 +658,6 @@
             cState.myNick = myNick;
         }
 
-        // Синхронізуємо активний хід напряму з .is-turn (незалежно від видимості .pc-turn-timer)
         const turnCard = panel.querySelector('.pc-card.is-turn[data-nick]');
         const turnNick = turnCard?.getAttribute('data-nick')?.trim();
         if (turnNick) {
@@ -446,13 +670,17 @@
             return;
         }
 
-        // Якщо бейдж зник (кредит погашено), чекаємо трохи, щоб не блимав на перерендерах.
-        // Під час оптимістичного очікування цим керує optimisticTimer.
+        // Видимий бейдж кулдауну (⏳) без активного кредиту — підтвердження, що кредит погашено
+        if (cState.hasCredit && !cState.isOptimistic && hasVisibleOfferBadge(myCard)) {
+            logDebug('visible offer badge (⏳) without active credit -> cleared immediately');
+            clearCredit();
+            return;
+        }
+
         if (cState.hasCredit && !cState.isOptimistic && !cState.badgeMissingTimer) {
             cState.badgeMissingTimer = setTimeout(() => {
                 cState.badgeMissingTimer = null;
-                const p = document.getElementById('playersPanel');
-                const mc = p?.querySelector('.pc-card.is-me[data-nick]');
+                const mc = getMyCard();
                 if (mc && !parseDomCreditBadge(mc)) {
                     logDebug('credit badge disappeared -> cleared');
                     clearCredit();
@@ -481,7 +709,11 @@
         if (!extracted) return;
 
         if (extracted.explicitNone) {
-            if (cState.hasCredit) clearCredit();
+            // Під час оптимістичного взяття не стираємо стан старим знімком списку гравців
+            if (!cState.isOptimistic && (cState.hasCredit || cState.isOptimisticRepay)) {
+                logDebug('ws player list confirmed no credit -> cleared');
+                clearCredit();
+            }
             return;
         }
         applyAuthoritativeTurns(extracted.turns, 'ws', extracted.amountText);
@@ -489,7 +721,11 @@
 
     M.recordCreditFromWS = function (data, eventTypes) {
         if (!data || typeof data !== 'object' || !cState.myNick) return;
-        if (data.nick && data.nick !== cState.myNick) return;
+
+        const eventNick = typeof data.nick === 'string' && data.nick.trim()
+            ? data.nick.trim()
+            : (typeof data.player?.nick === 'string' ? data.player.nick.trim() : '');
+        if (eventNick && eventNick !== cState.myNick) return;
 
         const isCreditEvent = Array.isArray(eventTypes) &&
             eventTypes.some(t => /(credit|loan|borrow|repay|debt)/.test(t));
@@ -500,39 +736,54 @@
 
         logDebug('credit ws event', { eventTypes, data });
 
+        // Помилки перевіряємо ДО перевірки repay, щоб credit_repay_error зробив відкат
         if (
-            cState.isOptimistic &&
             isCreditEvent &&
             Array.isArray(eventTypes) &&
             eventTypes.some(t => /(error|fail|deny|reject)/.test(t))
         ) {
-            logDebug('credit ws error -> rollback optimistic credit', { eventTypes });
-            clearCredit();
-            return;
+            if (cState.isOptimistic) {
+                logDebug('credit ws error -> rollback optimistic take', { eventTypes });
+                clearCredit();
+                return;
+            }
+            if (cState.isOptimisticRepay) {
+                logDebug('credit ws error -> rollback optimistic repay', { eventTypes });
+                restorePreRepayState();
+                return;
+            }
         }
 
         const extracted = extractCreditFromObject(data);
         if (extracted) {
             if (extracted.explicitNone) {
-                clearCredit();
+                if (!cState.isOptimistic) {
+                    clearCredit();
+                }
             } else {
                 applyAuthoritativeTurns(extracted.turns, 'ws', extracted.amountText);
             }
             return;
         }
 
-        if (isCreditEvent && Array.isArray(eventTypes) && eventTypes.some(t => /(repay|paid|payoff|close)/.test(t))) {
+        if (
+            !cState.isOptimistic &&
+            isCreditEvent &&
+            Array.isArray(eventTypes) &&
+            eventTypes.some(t => /(repay|repaid|paid|payoff|close|settled)/.test(t))
+        ) {
+            logDebug('credit ws repay confirmed -> cleared', { eventTypes });
             clearCredit();
         }
     };
 
     M.resetCreditTracker = function () {
-        cancelPendingDecrement();
-        cancelBadgeMissingTimer();
-        cancelOptimisticTimer();
+        cancelAllTimers();
+        clearRepayMeta();
         cState.myNick = null;
         cState.hasCredit = false;
         cState.isOptimistic = false;
+        cState.optimisticDecrements = 0;
         cState.effectiveTurns = null;
         cState.amountText = '';
         cState.lastRawDomTurns = null;
