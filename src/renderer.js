@@ -53,6 +53,7 @@
 
                 const arrow = document.createElement('div');
                 arrow.className = 'my-neon-arrow' + (isActive ? ' is-active' : '');
+                arrow.dataset.nick = nick;
                 arrow.style.setProperty('--p-color', pColor);
 
                 const glyph = document.createElement('span');
