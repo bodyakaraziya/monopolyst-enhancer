@@ -1,0 +1,314 @@
+#monoCfgBtn,
+#monoCfgPanel,
+#monoCfgPanel * {
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+#monoCfgBtn {
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 2147483646;
+
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    background: rgba(15, 23, 42, 0.88);
+    color: #f1f5f9;
+    font-size: 18px;
+    line-height: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+#monoCfgBtn:hover {
+    border-color: #38bdf8;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), 0 6px 20px rgba(0, 0, 0, 0.5);
+    transform: scale(1.06);
+}
+
+#monoCfgBtn.is-open {
+    border-color: #ec4899;
+    box-shadow: 0 0 16px rgba(236, 72, 153, 0.5), 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+#monoCfgPanel {
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    z-index: 2147483647;
+
+    width: min(326px, calc(100vw - 24px));
+    max-height: min(74vh, 600px);
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(15, 23, 42, 0.96);
+    color: #f1f5f9;
+    font-size: 13px;
+    line-height: 1.3;
+    text-align: left;
+
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    -webkit-overflow-scrolling: touch;
+}
+
+#monoCfgPanel[hidden] {
+    display: none !important;
+}
+
+#monoCfgPanel::-webkit-scrollbar {
+    width: 6px;
+}
+
+#monoCfgPanel::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 999px;
+}
+
+.mcfg-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.mcfg-brand {
+    font-size: 14px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #38bdf8, #ec4899);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.mcfg-ver {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: rgba(30, 41, 59, 0.8);
+}
+
+.mcfg-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    padding: 10px;
+    margin-bottom: 9px;
+    border-radius: 11px;
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.mcfg-title {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #38bdf8;
+}
+
+.mcfg-mode-block {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mcfg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.mcfg-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.mcfg-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+}
+
+.mcfg-sub {
+    font-size: 10.5px;
+    color: #94a3b8;
+    line-height: 1.25;
+}
+
+.mcfg-seg {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.mcfg-seg-btn {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 4px;
+    margin: 0;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.mcfg-seg-btn:hover {
+    color: #f8fafc;
+}
+
+.mcfg-seg-btn.is-active {
+    background: linear-gradient(90deg, #0ea5e9, #ec4899);
+    color: #ffffff;
+}
+
+.mcfg-toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.9);
+    cursor: pointer;
+    transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.mcfg-toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #cbd5e1;
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.mcfg-toggle:checked {
+    background: linear-gradient(90deg, #0ea5e9, #ec4899);
+    border-color: transparent;
+}
+
+.mcfg-toggle:checked::after {
+    transform: translateX(16px);
+    background: #ffffff;
+}
+
+.mcfg-num-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.mcfg-num-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+}
+
+.mcfg-num-box input {
+    width: 100%;
+    padding: 5px 7px;
+    border-radius: 7px;
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    background: #0f172a;
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.mcfg-btn {
+    width: 100%;
+    padding: 7px 10px;
+    margin: 0;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.85);
+    color: #e2e8f0;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-transform: none;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.mcfg-btn:hover {
+    border-color: rgba(56, 189, 248, 0.6);
+    background: rgba(30, 41, 59, 1);
+}
+
+.mcfg-ftr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 2px;
+}
+
+.mcfg-ftr-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.mcfg-ftr-actions .mcfg-btn {
+    width: auto;
+    padding: 6px 10px;
+}
+
+.mcfg-status {
+    font-size: 11px;
+    font-weight: 700;
+    color: #38bdf8;
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 0.18s ease;
+}
+
+.mcfg-status.is-visible {
+    opacity: 1;
+}

@@ -1,12 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Стрілки гравців, особливий вказівник, командні бейджі, пріоритет вікон, ефекти, таймер ходу, лічильники кредиту та сповіщення про заставу для monopolyst.online",
   "permissions": ["storage"],
   "action": {
-    "default_title": "Monopolyst Enhancer — Налаштування",
-    "default_popup": "popup/popup.html"
+    "default_title": "Monopolyst Enhancer — налаштування через кнопку ⚙️ у грі"
   },
   "content_scripts": [
     {
@@ -30,7 +29,8 @@
         "styles/30-board-arrows.css",
         "styles/40-turn-timer.css",
         "styles/50-my-arrow.css",
-        "styles/60-mortgage-alert.css"
+        "styles/60-mortgage-alert.css",
+        "styles/70-settings-ui.css"
       ],
       "js": [
         "src/state.js",
@@ -49,6 +49,7 @@
         "src/turn-timer.js",
         "src/my-arrow.js",
         "src/mortgage-alert.js",
+        "src/settings-ui.js",
         "src/main.js"
       ],
       "run_at": "document_start",
