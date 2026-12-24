@@ -159,6 +159,7 @@
 .my-neon-arrow-wrap {
     --arrow-dir: row;
     --arrow-rot: 0deg;
+    --corner-pad: 13px;
 
     position: absolute !important;
     display: flex !important;
@@ -174,6 +175,7 @@
 }
 
 .my-neon-arrow-wrap.is-crowded {
+    --corner-pad: 11px;
     gap: 3px !important;
     max-width: 132px !important;
 }
@@ -257,6 +259,10 @@
     border-width: 1px !important;
 }
 
+.my-neon-arrow.is-active {
+    --corner-pad: 15px;
+}
+
 .my-neon-arrow.is-active .my-arrow-num {
     background: linear-gradient(135deg,
             var(--mono-active-grad-1) 0%,
@@ -268,6 +274,10 @@
     width: 20px !important;
     height: 20px !important;
     font-size: 12px !important;
+}
+
+.my-neon-arrow-wrap.is-crowded .my-neon-arrow.is-active {
+    --corner-pad: 11px;
 }
 
 .my-neon-arrow-wrap.is-crowded .my-neon-arrow.is-active .my-arrow-num {
@@ -321,42 +331,103 @@
 }
 
 /* ===== 4 кути (по 45°) ===== */
+.my-neon-arrow-wrap.pos-corner-tl,
+.my-neon-arrow-wrap.pos-corner-tr,
+.my-neon-arrow-wrap.pos-corner-br,
+.my-neon-arrow-wrap.pos-corner-bl {
+    flex-direction: row !important;
+}
+
+:is(.pos-corner-tl, .pos-corner-tr, .pos-corner-br, .pos-corner-bl) .my-neon-arrow.has-num {
+    position: relative !important;
+    box-sizing: content-box !important;
+}
+
+:is(.pos-corner-tl, .pos-corner-tr, .pos-corner-br, .pos-corner-bl) .my-neon-arrow.has-num .my-arrow-num {
+    position: absolute !important;
+    z-index: 2 !important;
+}
+
+/* Верхній лівий: кінчик вгору-вліво, хвіст і бейдж вниз-вправо */
 .my-neon-arrow-wrap.pos-corner-tl {
-    top: calc(100% + 3px) !important;
-    left: calc(100% + 3px) !important;
+    top: calc(100% + 5px) !important;
+    left: calc(100% + 5px) !important;
     justify-content: flex-start !important;
     align-items: flex-start !important;
-    --arrow-dir: column;
     --arrow-rot: -45deg;
     animation: bounceCornerTL 0.9s infinite ease-in-out !important;
 }
 
+.my-neon-arrow-wrap.pos-corner-tl .my-neon-arrow.has-num {
+    padding: 0 var(--corner-pad) var(--corner-pad) 0 !important;
+}
+
+.my-neon-arrow-wrap.pos-corner-tl .my-neon-arrow.has-num .my-arrow-num {
+    top: auto !important;
+    left: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+}
+
+/* Верхній правий: кінчик вгору-вправо, хвіст і бейдж вниз-вліво */
 .my-neon-arrow-wrap.pos-corner-tr {
-    top: calc(100% + 3px) !important;
-    right: calc(100% + 3px) !important;
+    top: calc(100% + 5px) !important;
+    right: calc(100% + 5px) !important;
     justify-content: flex-end !important;
     align-items: flex-start !important;
-    --arrow-dir: column;
     --arrow-rot: 45deg;
     animation: bounceCornerTR 0.9s infinite ease-in-out !important;
 }
 
+.my-neon-arrow-wrap.pos-corner-tr .my-neon-arrow.has-num {
+    padding: 0 0 var(--corner-pad) var(--corner-pad) !important;
+}
+
+.my-neon-arrow-wrap.pos-corner-tr .my-neon-arrow.has-num .my-arrow-num {
+    top: auto !important;
+    right: auto !important;
+    left: 0 !important;
+    bottom: 0 !important;
+}
+
+/* Нижній правий: кінчик вниз-вправо, хвіст і бейдж вгору-вліво */
 .my-neon-arrow-wrap.pos-corner-br {
-    bottom: calc(100% + 3px) !important;
-    right: calc(100% + 3px) !important;
+    bottom: calc(100% + 5px) !important;
+    right: calc(100% + 5px) !important;
     justify-content: flex-end !important;
     align-items: flex-end !important;
-    --arrow-dir: column-reverse;
     --arrow-rot: 135deg;
     animation: bounceCornerBR 0.9s infinite ease-in-out !important;
 }
 
+.my-neon-arrow-wrap.pos-corner-br .my-neon-arrow.has-num {
+    padding: var(--corner-pad) 0 0 var(--corner-pad) !important;
+}
+
+.my-neon-arrow-wrap.pos-corner-br .my-neon-arrow.has-num .my-arrow-num {
+    bottom: auto !important;
+    right: auto !important;
+    top: 0 !important;
+    left: 0 !important;
+}
+
+/* Нижній лівий: кінчик вниз-вліво, хвіст і бейдж вгору-вправо */
 .my-neon-arrow-wrap.pos-corner-bl {
-    bottom: calc(100% + 3px) !important;
-    left: calc(100% + 3px) !important;
+    bottom: calc(100% + 5px) !important;
+    left: calc(100% + 5px) !important;
     justify-content: flex-start !important;
     align-items: flex-end !important;
-    --arrow-dir: column-reverse;
     --arrow-rot: -135deg;
     animation: bounceCornerBL 0.9s infinite ease-in-out !important;
+}
+
+.my-neon-arrow-wrap.pos-corner-bl .my-neon-arrow.has-num {
+    padding: var(--corner-pad) var(--corner-pad) 0 0 !important;
+}
+
+.my-neon-arrow-wrap.pos-corner-bl .my-neon-arrow.has-num .my-arrow-num {
+    bottom: auto !important;
+    left: auto !important;
+    top: 0 !important;
+    right: 0 !important;
 }
