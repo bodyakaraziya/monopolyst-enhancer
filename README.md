@@ -1,6 +1,6 @@
 # Monopolyst Enhancer
 
-Розширення (**Manifest V3**, версія **2.1.0**) та userscript для [`monopolyst.online`](https://monopolyst.online) (`*://monopolyst.online/*`, `*://www.monopolyst.online/*`), які додають UI/UX-покращення на **ПК/ноутбуці (Chromium)**, **Android (Vivaldi)** та **iPhone (Safari + Userscripts)**. Працює повністю на стороні клієнта без зміни серверної логіки.
+Розширення (**Manifest V3**, версія **2.2.2**) та userscript для [`monopolyst.online`](https://monopolyst.online) (`*://monopolyst.online/*`, `*://www.monopolyst.online/*`), які додають UI/UX-покращення на **ПК/ноутбуці (Chromium)**, **Android (Vivaldi)** та **iPhone (Safari + Userscripts)**. Працює повністю на стороні клієнта без зміни серверної логіки.
 
 ## Можливості
 
@@ -56,7 +56,7 @@ git pull
 
 ### Крок 1. Встанови Vivaldi та розширення
 1. Завантаж **Vivaldi** з Google Play.
-2. Завантаж архів із цим розширенням на телефон і **розпакуй** його в зручну папку (усередині має лежати файл `manifest.json`).
+2. Завантаж архів із цим розширенням (зелена кнопка Code і там завантажити zip) на телефон і **розпакуй** його в зручну папку (усередині має лежати файл `manifest.json`).
 3. Відкрий Vivaldi, натисни на адресний рядок, введи **`vivaldi://extensions`** і перейди.
 4. Увімкни перемикач **Режим розробника** (*Developer mode*).
 5. Натисни **Завантажити розпаковане** (*Load unpacked*) і вибери розпаковану папку з розширенням.
@@ -97,18 +97,6 @@ git pull
 На **усіх платформах** (ПК, Android, iPhone) відкрий [`monopolyst.online`](https://monopolyst.online) і натисни круглу кнопку **`⚙️`** у правому нижньому куті. Закрити панель можна повторним натисканням `⚙️`, кліком поза нею, кнопкою «Закрити» або клавішею `Esc` (на ПК).
 
 В іконку розширення на панелі браузера клікати більше не потрібно — старий Chrome popup замінено єдиним вбудованим інтерфейсом.
-
-## Збірка userscript та CI
-
-Для Chrome / Vivaldi джерелом файлів є `manifest.json`. Готовий файл для iPhone (`dist/monopolyst-enhancer.user.js`) генерується з нього без зовнішніх залежностей:
-
-- **Локально (потрібен Node.js):**
-
-  ```bash
-  node scripts/build-userscript.mjs
-  ```
-
-- **Автоматично (GitHub Actions):** workflow `.github/workflows/build-userscript.yml` сам перезбирає й комітить `dist/monopolyst-enhancer.user.js` після кожного пушу змін у `manifest.json`, `src/**`, `styles/**` або `scripts/build-userscript.mjs`.
 
 ## Структура проєкту
 
