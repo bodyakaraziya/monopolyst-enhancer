@@ -126,6 +126,7 @@
             const isMove = M.isMoveEvent(eventTypes);
 
             M.recordCreditFromWS?.(data, eventTypes);
+            M.recordTimerFromWS?.(data, eventTypes);
 
             let changed = false;
 
