@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Monopolyst Enhancer",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Стрілки гравців, особливий вказівник, командні бейджі, пріоритет вікон, ефекти, таймер ходу, лічильники кредиту та сповіщення про заставу для monopolyst.online",
   "permissions": ["storage"],
   "action": {

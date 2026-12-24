@@ -159,7 +159,8 @@
 .my-neon-arrow-wrap {
     --arrow-dir: row;
     --arrow-rot: 0deg;
-    --corner-pad: 13px;
+    --unit-rot: 0deg;
+    --svg-size: 24px;
 
     position: absolute !important;
     display: flex !important;
@@ -175,7 +176,7 @@
 }
 
 .my-neon-arrow-wrap.is-crowded {
-    --corner-pad: 11px;
+    --svg-size: 17px;
     gap: 3px !important;
     max-width: 132px !important;
 }
@@ -187,13 +188,23 @@
     gap: 3px !important;
     line-height: 0 !important;
     flex-shrink: 0 !important;
+    transform-origin: center center !important;
+    transform: rotate(var(--unit-rot)) !important;
 }
 
 .my-neon-arrow-wrap.is-crowded .my-neon-arrow {
     gap: 2px !important;
 }
 
-/* Контейнер відповідає ТІЛЬКИ за поворот */
+.my-neon-arrow.is-active {
+    --svg-size: 32px;
+}
+
+.my-neon-arrow-wrap.is-crowded .my-neon-arrow.is-active {
+    --svg-size: 22px;
+}
+
+/* Контейнер відповідає за поворот самого SVG */
 .my-arrow-glyph {
     display: inline-flex !important;
     align-items: center !important;
@@ -201,6 +212,7 @@
     transform-origin: center center !important;
     transform: rotate(var(--arrow-rot)) !important;
     line-height: 0 !important;
+    flex-shrink: 0 !important;
 }
 
 /* SVG відповідає за розмір і анімацію масштабу/світіння */
@@ -233,7 +245,7 @@
     animation: chevronPulse 1.1s infinite ease-in-out !important;
 }
 
-/* Бейдж номера команди */
+/* Бейдж номера команди (контр-обертання тримає цифру рівною) */
 .my-arrow-num {
     font-size: 11px !important;
     font-weight: 900 !important;
@@ -250,6 +262,8 @@
     font-family: system-ui, -apple-system, sans-serif !important;
     line-height: 1 !important;
     flex-shrink: 0 !important;
+    transform-origin: center center !important;
+    transform: rotate(calc(var(--unit-rot) * -1)) !important;
 }
 
 .my-neon-arrow-wrap.is-crowded .my-arrow-num {
@@ -257,10 +271,6 @@
     height: 14px !important;
     font-size: 9.5px !important;
     border-width: 1px !important;
-}
-
-.my-neon-arrow.is-active {
-    --corner-pad: 15px;
 }
 
 .my-neon-arrow.is-active .my-arrow-num {
@@ -274,10 +284,6 @@
     width: 20px !important;
     height: 20px !important;
     font-size: 12px !important;
-}
-
-.my-neon-arrow-wrap.is-crowded .my-neon-arrow.is-active {
-    --corner-pad: 11px;
 }
 
 .my-neon-arrow-wrap.is-crowded .my-neon-arrow.is-active .my-arrow-num {
@@ -330,104 +336,76 @@
     animation: bounceFromRight 0.9s infinite ease-in-out !important;
 }
 
-/* ===== 4 кути (по 45°) ===== */
+/* ===== 4 кути (по 45°, обертаємо весь блок стрілка + бейдж навколо центру SVG) ===== */
 .my-neon-arrow-wrap.pos-corner-tl,
 .my-neon-arrow-wrap.pos-corner-tr,
 .my-neon-arrow-wrap.pos-corner-br,
 .my-neon-arrow-wrap.pos-corner-bl {
     flex-direction: row !important;
+    gap: 10px !important;
 }
 
-:is(.pos-corner-tl, .pos-corner-tr, .pos-corner-br, .pos-corner-bl) .my-neon-arrow.has-num {
-    position: relative !important;
-    box-sizing: content-box !important;
+.my-neon-arrow-wrap.is-crowded.pos-corner-tl,
+.my-neon-arrow-wrap.is-crowded.pos-corner-tr,
+.my-neon-arrow-wrap.is-crowded.pos-corner-br,
+.my-neon-arrow-wrap.is-crowded.pos-corner-bl {
+    gap: 8px !important;
 }
 
-:is(.pos-corner-tl, .pos-corner-tr, .pos-corner-br, .pos-corner-bl) .my-neon-arrow.has-num .my-arrow-num {
-    position: absolute !important;
-    z-index: 2 !important;
+.my-neon-arrow-wrap.pos-corner-tl .my-neon-arrow,
+.my-neon-arrow-wrap.pos-corner-tr .my-neon-arrow {
+    transform-origin: 50% calc(var(--svg-size) / 2) !important;
 }
 
-/* Верхній лівий: кінчик вгору-вліво, хвіст і бейдж вниз-вправо */
+.my-neon-arrow-wrap.pos-corner-br .my-neon-arrow,
+.my-neon-arrow-wrap.pos-corner-bl .my-neon-arrow {
+    transform-origin: 50% calc(100% - var(--svg-size) / 2) !important;
+}
+
+/* Верхній лівий: кінчик вгору-вліво, бейдж строго позаду (вниз-вправо) */
 .my-neon-arrow-wrap.pos-corner-tl {
     top: calc(100% + 5px) !important;
     left: calc(100% + 5px) !important;
     justify-content: flex-start !important;
     align-items: flex-start !important;
-    --arrow-rot: -45deg;
+    --arrow-dir: column;
+    --arrow-rot: 0deg;
+    --unit-rot: -45deg;
     animation: bounceCornerTL 0.9s infinite ease-in-out !important;
 }
 
-.my-neon-arrow-wrap.pos-corner-tl .my-neon-arrow.has-num {
-    padding: 0 var(--corner-pad) var(--corner-pad) 0 !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-tl .my-neon-arrow.has-num .my-arrow-num {
-    top: auto !important;
-    left: auto !important;
-    right: 0 !important;
-    bottom: 0 !important;
-}
-
-/* Верхній правий: кінчик вгору-вправо, хвіст і бейдж вниз-вліво */
+/* Верхній правий: кінчик вгору-вправо, бейдж строго позаду (вниз-вліво) */
 .my-neon-arrow-wrap.pos-corner-tr {
     top: calc(100% + 5px) !important;
     right: calc(100% + 5px) !important;
     justify-content: flex-end !important;
     align-items: flex-start !important;
-    --arrow-rot: 45deg;
+    --arrow-dir: column;
+    --arrow-rot: 0deg;
+    --unit-rot: 45deg;
     animation: bounceCornerTR 0.9s infinite ease-in-out !important;
 }
 
-.my-neon-arrow-wrap.pos-corner-tr .my-neon-arrow.has-num {
-    padding: 0 0 var(--corner-pad) var(--corner-pad) !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-tr .my-neon-arrow.has-num .my-arrow-num {
-    top: auto !important;
-    right: auto !important;
-    left: 0 !important;
-    bottom: 0 !important;
-}
-
-/* Нижній правий: кінчик вниз-вправо, хвіст і бейдж вгору-вліво */
+/* Нижній правий: кінчик вниз-вправо, бейдж строго позаду (вгору-вліво) */
 .my-neon-arrow-wrap.pos-corner-br {
     bottom: calc(100% + 5px) !important;
     right: calc(100% + 5px) !important;
     justify-content: flex-end !important;
     align-items: flex-end !important;
-    --arrow-rot: 135deg;
+    --arrow-dir: column-reverse;
+    --arrow-rot: 180deg;
+    --unit-rot: -45deg;
     animation: bounceCornerBR 0.9s infinite ease-in-out !important;
 }
 
-.my-neon-arrow-wrap.pos-corner-br .my-neon-arrow.has-num {
-    padding: var(--corner-pad) 0 0 var(--corner-pad) !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-br .my-neon-arrow.has-num .my-arrow-num {
-    bottom: auto !important;
-    right: auto !important;
-    top: 0 !important;
-    left: 0 !important;
-}
-
-/* Нижній лівий: кінчик вниз-вліво, хвіст і бейдж вгору-вправо */
+/* Нижній лівий: кінчик вниз-вліво, бейдж строго позаду (вгору-вправо) */
 .my-neon-arrow-wrap.pos-corner-bl {
     bottom: calc(100% + 5px) !important;
     left: calc(100% + 5px) !important;
     justify-content: flex-start !important;
     align-items: flex-end !important;
-    --arrow-rot: -135deg;
+    --arrow-dir: column-reverse;
+    --arrow-rot: 180deg;
+    --unit-rot: 45deg;
     animation: bounceCornerBL 0.9s infinite ease-in-out !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-bl .my-neon-arrow.has-num {
-    padding: var(--corner-pad) var(--corner-pad) 0 0 !important;
-}
-
-.my-neon-arrow-wrap.pos-corner-bl .my-neon-arrow.has-num .my-arrow-num {
-    bottom: auto !important;
-    left: auto !important;
-    top: 0 !important;
-    right: 0 !important;
 }
