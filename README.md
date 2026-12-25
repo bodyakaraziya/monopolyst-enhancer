@@ -83,7 +83,7 @@ git pull
    [https://raw.githubusercontent.com/bodyakaraziya/monopolyst-enhancer/main/dist/monopolyst-enhancer.user.js](https://raw.githubusercontent.com/bodyakaraziya/monopolyst-enhancer/main/dist/monopolyst-enhancer.user.js)
    ```
 
-4. Натисни іконку розширень / **`AA`** в адресному рядку Safari → **Userscripts** → підтверди встановлення.
+4. Натисни іконку розширень / **`AA`** в адресному рядку Safari → **Userscripts** → підтверди встановлення (якщо не спрацює, то завантаж файл monopolyst-enhancer.user.js і додай його до папки UserScripts, тоді у Safari повинно з'явитись це розширення).
 5. Відкрий [`monopolyst.online`](https://monopolyst.online) і онови сторінку — праворуч знизу з'явиться кнопка **`⚙️`**.
 
 **Як оновити на iPhone:** після нової версії у репозиторії відкрий розширення **Userscripts** у Safari (або перейди за посиланням вище) та підтверди оновлення.
